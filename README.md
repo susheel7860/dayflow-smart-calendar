@@ -14,6 +14,7 @@ Built with Expo SDK 58 (React Native 0.88, TypeScript, Expo Router).
 ```bash
 ./run-ui.sh            # browser preview → http://localhost:8090 (no phone or emulator needed)
 ./run-ui.sh android    # real app on an Android phone/emulator (needs Android Studio / SDK)
+./run-ui.sh apk        # standalone release APK → ./DayFlow.apk (needs Android SDK + JDK 17)
 ./run-ui.sh ios        # iOS simulator (macOS + Xcode)
 ```
 

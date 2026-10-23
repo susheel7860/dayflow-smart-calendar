@@ -27,11 +27,12 @@
 | `expo export` Android and iOS bundles | Pass |
 | `expo-doctor` | 20/20 |
 | `expo prebuild` (Android) with permission audit | Pass |
+| Android release APK on emulator (Android 15, x86_64): onboarding, notification permission, Today, native tabs, Calendar | Pass |
 | Browser preview walkthrough (headless Chrome: onboarding, add event, overlap rejection and suggested slot, voice command, all tabs) | Pass |
 
 ## Not verified here
 
-- **Running on a real device or emulator.** (The browser preview shows the screens but is not the native app.) This machine has no Android SDK or iOS simulator. The UI flows are covered by component tests, but layout, gestures, notifications, speech and Google Sign-In still need a manual smoke test on a development build (Android and iOS).
+- **A real phone, and iOS.** The release APK was launched on an Android emulator only. iOS cannot be built on Linux (needs macOS + Xcode, or `eas build --platform ios`). Speech, reminders firing and Google Sign-In still need a manual smoke test on real devices.
 - **Live Google and Supabase.** No credentials were available. Sheets is tested against a faithful fake of the REST endpoints it uses.
 - **Performance baselines** (cold start, calendar scroll FPS) have not been measured. Measure them on a mid-range Android device before release.
 

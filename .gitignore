@@ -54,3 +54,7 @@ credentials.json
 
 # tests
 coverage/
+
+# Built app packages
+*.apk
+*.aab

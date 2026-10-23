@@ -3,6 +3,7 @@
 #
 #   ./run-ui.sh            Browser preview at http://localhost:8090 (no phone or emulator needed)
 #   ./run-ui.sh android    Build & run on an Android phone (USB debugging) or emulator — needs Android Studio / SDK
+#   ./run-ui.sh apk        Build a standalone release APK → ./DayFlow.apk (install it on any Android phone)
 #   ./run-ui.sh ios        Build & run on the iOS simulator — macOS with Xcode only
 #
 # The browser preview is for looking at screens: data resets on reload, and voice,
@@ -25,9 +26,24 @@ fi
 
 [ -d node_modules ] || npm install
 
+# Android builds need the SDK and a full JDK 17 (one with javac; a JRE is not enough).
+export ANDROID_HOME="${ANDROID_HOME:-$HOME/Android/Sdk}"
+if [ -z "${JAVA_HOME:-}" ] || [ ! -x "$JAVA_HOME/bin/javac" ]; then
+  for jdk in "$HOME"/.jdks/jdk-17* /usr/lib/jvm/java-17-openjdk-*; do
+    if [ -x "$jdk/bin/javac" ]; then export JAVA_HOME="$jdk"; break; fi
+  done
+fi
+[ -n "${JAVA_HOME:-}" ] && export PATH="$JAVA_HOME/bin:$ANDROID_HOME/platform-tools:$PATH"
+
 case "${1:-web}" in
   web)     PORT="${PORT:-8090}" node scripts/preview-web.js ;;
   android) npx expo run:android ;;
+  apk)
+    [ -d android ] || CI=1 npx expo prebuild --platform android
+    (cd android && ./gradlew assembleRelease -PreactNativeArchitectures=arm64-v8a,x86_64 -Dorg.gradle.java.installations.paths="$JAVA_HOME")
+    cp android/app/build/outputs/apk/release/app-release.apk DayFlow.apk
+    echo "Built ./DayFlow.apk — install with: adb install -r DayFlow.apk"
+    ;;
   ios)     npx expo run:ios ;;
-  *)       echo "Usage: ./run-ui.sh [web|android|ios]" >&2; exit 1 ;;
+  *)       echo "Usage: ./run-ui.sh [web|android|apk|ios]" >&2; exit 1 ;;
 esac

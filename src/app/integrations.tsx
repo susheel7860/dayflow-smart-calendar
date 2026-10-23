@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Alert, Linking, View } from 'react-native';
+import { Linking, View } from 'react-native';
 
 import { googleConfigured } from '@/config';
 import { toZoned } from '@/domain/time';
@@ -8,6 +8,7 @@ import { SheetsClient } from '@/sync/sheets';
 import { actions, useApp, useQuery } from '@/state/app-store';
 import { Banner, Button, Card, Divider, ListRow, Screen, Text } from '@/ui/components';
 import { space } from '@/ui/theme';
+import { ask } from '@/ui/dialog';
 
 const SHEET = 'Completed';
 
@@ -59,7 +60,7 @@ export default function Integrations() {
     setMessage({ tone: 'success', text: 'Connected. Completed activities will appear in your sheet.' });
   });
 
-  const disconnect = () => Alert.alert('Disconnect Google Sheets?', 'DayFlow’s access to Google is revoked. Your spreadsheet stays in your Drive. Completions keep being recorded here and can be synced if you reconnect.', [
+  const disconnect = () => ask('Disconnect Google Sheets?', 'DayFlow’s access to Google is revoked. Your spreadsheet stays in your Drive. Completions keep being recorded here and can be synced if you reconnect.', [
     { text: 'Cancel', style: 'cancel' },
     {
       text: 'Disconnect', style: 'destructive', onPress: () => withBusy('disconnect', async () => {

@@ -1,8 +1,9 @@
 import { router } from 'expo-router';
 import { DateTime } from 'luxon';
-import { Alert, View } from 'react-native';
+import { View } from 'react-native';
 
 import { authConfigured } from '@/config';
+import { IS_WEB_PREVIEW } from '@/data/expo-sqlite-db';
 import { EventCard } from '@/features/event-ui';
 import { completionStats } from '@/domain/insights';
 import { isOverdue } from '@/domain/status';
@@ -10,6 +11,7 @@ import { dayBounds, formatRange, toUtcIso } from '@/domain/time';
 import { actions, useApp, useEvents, useQuery } from '@/state/app-store';
 import { Banner, Button, Card, EmptyState, ProgressBar, Screen, SectionHeader, Text } from '@/ui/components';
 import { space, useTheme } from '@/ui/theme';
+import { ask } from '@/ui/dialog';
 
 export default function Home() {
   const { c } = useTheme();
@@ -34,7 +36,7 @@ export default function Home() {
 
   async function complete(id: string) {
     const r = await actions.complete(id);
-    if (!r.ok) Alert.alert('Could not complete', r.message);
+    if (!r.ok) ask('Could not complete', r.message);
   }
 
   return (
@@ -44,7 +46,11 @@ export default function Home() {
         <Text variant="title1" accessibilityRole="header">{now.hour < 12 ? 'Good morning' : now.hour < 18 ? 'Good afternoon' : 'Good evening'}</Text>
       </View>
 
-      {!authConfigured ? <Banner tone="warning" title="Development mode" message="Sign-in is not configured in this build. Data stays in a local development profile." /> : null}
+      {IS_WEB_PREVIEW ? (
+        <Banner tone="warning" title="Browser preview" message="For looking at the UI. Data resets when you reload; voice, Google Sheets, reminders and phone calendars work in the mobile app." />
+      ) : !authConfigured ? (
+        <Banner tone="warning" title="Development mode" message="Sign-in is not configured in this build. Data stays in a local development profile." />
+      ) : null}
       {sheets?.status === 'needs_reauth' ? (
         <Banner tone="warning" title="Google Sheets needs reconnecting" message="Completed activities are saved and will sync once you reconnect." action={{ label: 'Reconnect', onPress: () => router.push('/integrations') }} />
       ) : syncCounts.failed ? (

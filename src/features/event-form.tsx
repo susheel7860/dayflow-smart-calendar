@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Alert, View } from 'react-native';
+import { View } from 'react-native';
 
 import { minutesBetween, toZoned } from '../domain/time';
 import { describeRule } from '../domain/recurrence';
@@ -9,6 +9,7 @@ import { actions, useApp } from '../state/app-store';
 import { Button, Card, Chip, Field, Segmented, Text } from '../ui/components';
 import { space, useTheme } from '../ui/theme';
 import { ConflictPanel, DateTimeField } from './event-ui';
+import { ask } from '@/ui/dialog';
 
 const REMINDER_OPTIONS = [0, 5, 10, 15, 30, 60, 1440];
 const WEEKDAY_LABELS: [Weekday, string][] = [['MO', 'M'], ['TU', 'T'], ['WE', 'W'], ['TH', 'T'], ['FR', 'F'], ['SA', 'S'], ['SU', 'S']];
@@ -73,7 +74,7 @@ export function EventForm({ initial, existing, onSaved, submitLabel = 'Save' }: 
       let scope: 'occurrence' | 'series' = 'occurrence';
       if (existing?.seriesId) {
         const choice = await new Promise<'occurrence' | 'series' | null>((resolve) =>
-          Alert.alert('Edit recurring event', 'Apply changes to this event only, or to the whole series? Past and completed occurrences are never changed.', [
+          ask('Edit recurring event', 'Apply changes to this event only, or to the whole series? Past and completed occurrences are never changed.', [
             { text: 'Cancel', style: 'cancel', onPress: () => resolve(null) },
             { text: 'This event', onPress: () => resolve('occurrence') },
             { text: 'All events', onPress: () => resolve('series') },

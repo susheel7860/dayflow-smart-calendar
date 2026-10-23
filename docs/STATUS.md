@@ -27,10 +27,11 @@
 | `expo export` Android and iOS bundles | Pass |
 | `expo-doctor` | 20/20 |
 | `expo prebuild` (Android) with permission audit | Pass |
+| Browser preview walkthrough (headless Chrome: onboarding, add event, overlap rejection and suggested slot, voice command, all tabs) | Pass |
 
 ## Not verified here
 
-- **Running on a real device or emulator.** This machine has no Android SDK or iOS simulator. The UI flows are covered by component tests, but layout, gestures, notifications, speech and Google Sign-In still need a manual smoke test on a development build (Android and iOS).
+- **Running on a real device or emulator.** (The browser preview shows the screens but is not the native app.) This machine has no Android SDK or iOS simulator. The UI flows are covered by component tests, but layout, gestures, notifications, speech and Google Sign-In still need a manual smoke test on a development build (Android and iOS).
 - **Live Google and Supabase.** No credentials were available. Sheets is tested against a faithful fake of the REST endpoints it uses.
 - **Performance baselines** (cold start, calendar scroll FPS) have not been measured. Measure them on a mid-range Android device before release.
 

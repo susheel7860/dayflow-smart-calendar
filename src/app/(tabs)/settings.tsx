@@ -1,7 +1,7 @@
 import Constants from 'expo-constants';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Alert, Linking, View } from 'react-native';
+import { Linking, View } from 'react-native';
 
 import { authConfigured, config } from '@/config';
 import { isValidTimeZone } from '@/domain/time';
@@ -13,6 +13,7 @@ import { notificationPermission } from '@/services/notifications';
 import { actions, useApp } from '@/state/app-store';
 import { Banner, Card, Chip, Divider, Field, ListRow, Screen, Segmented, Text, ToggleRow } from '@/ui/components';
 import { space } from '@/ui/theme';
+import { ask } from '@/ui/dialog';
 
 const BUFFERS = [0, 5, 10, 15, 30];
 const DURATIONS = [15, 30, 45, 60, 90];
@@ -36,7 +37,7 @@ export default function Settings() {
 
   async function toggleNotifications(on: boolean) {
     if (on && (await notificationPermission(true)) !== 'granted') {
-      Alert.alert('Notifications are off', 'Allow notifications for DayFlow in system settings to get reminders.', [
+      ask('Notifications are off', 'Allow notifications for DayFlow in system settings to get reminders.', [
         { text: 'Not now', style: 'cancel' }, { text: 'Open settings', onPress: () => Linking.openSettings() },
       ]);
       return;
@@ -46,7 +47,7 @@ export default function Settings() {
 
   async function toggleCalendars(on: boolean) {
     if (on && !(await calendarPermission(true))) {
-      Alert.alert('Calendar access is off', 'Allow calendar access in system settings so DayFlow can avoid clashes.', [
+      ask('Calendar access is off', 'Allow calendar access in system settings so DayFlow can avoid clashes.', [
         { text: 'Not now', style: 'cancel' }, { text: 'Open settings', onPress: () => Linking.openSettings() },
       ]);
       return;
@@ -55,7 +56,7 @@ export default function Settings() {
   }
 
   function confirmSignOut() {
-    Alert.alert('Sign out', 'Keep this account’s calendar on this phone for next time?', [
+    ask('Sign out', 'Keep this account’s calendar on this phone for next time?', [
       { text: 'Cancel', style: 'cancel' },
       { text: 'Remove from phone', style: 'destructive', onPress: async () => { await useApp.getState().close({ wipe: true }); await signOut(); } },
       { text: 'Keep', onPress: async () => { await signOut(); } },
@@ -63,12 +64,12 @@ export default function Settings() {
   }
 
   function confirmDelete() {
-    Alert.alert('Delete account permanently?', 'This deletes your DayFlow account and all calendar data on this phone. Rows already in your Google Sheet stay in your Drive. This cannot be undone.', [
+    ask('Delete account permanently?', 'This deletes your DayFlow account and all calendar data on this phone. Rows already in your Google Sheet stay in your Drive. This cannot be undone.', [
       { text: 'Cancel', style: 'cancel' },
       {
         text: 'Delete', style: 'destructive', onPress: async () => {
           const err = await deleteAccount();
-          if (err) return Alert.alert('Not deleted', err);
+          if (err) return ask('Not deleted', err);
           await disconnectGoogle();
           await useApp.getState().close({ wipe: true });
           await signOut();
@@ -127,7 +128,7 @@ export default function Settings() {
       <Card style={{ gap: space.xs }}>
         <Text variant="callout" style={{ fontWeight: '600' }}>Your data</Text>
         <Text variant="footnote" muted>Your calendar is stored only on this phone. {authConfigured ? `Signed in as ${user?.email ?? 'unknown'} — the server keeps only your sign-in email.` : 'Development mode: no account.'}</Text>
-        <ListRow icon="download-outline" title="Export my data (JSON)" onPress={() => shareExport(useApp.getState().services!.db).catch(() => Alert.alert('Export failed'))} />
+        <ListRow icon="download-outline" title="Export my data (JSON)" onPress={() => shareExport(useApp.getState().services!.db).catch(() => ask('Export failed'))} />
         {config.privacyPolicyUrl ? <ListRow icon="document-text-outline" title="Privacy policy" onPress={() => Linking.openURL(config.privacyPolicyUrl)} /> : null}
         {authConfigured ? (
           <>

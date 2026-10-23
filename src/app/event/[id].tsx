@@ -1,6 +1,6 @@
 import { Stack, router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Alert, View } from 'react-native';
+import { View } from 'react-native';
 
 import { toDraft } from '@/data/event-repository';
 import { StatusBadge, SyncBadge, categoryOf } from '@/features/event-ui';
@@ -10,6 +10,7 @@ import type { CalendarEvent } from '@/domain/types';
 import { actions, useApp, useQuery } from '@/state/app-store';
 import { Banner, Button, Card, Divider, EmptyState, Field, ListRow, Loading, Screen, Text } from '@/ui/components';
 import { space, useTheme } from '@/ui/theme';
+import { ask } from '@/ui/dialog';
 
 export default function EventDetail() {
   const { c } = useTheme();
@@ -44,13 +45,13 @@ export default function EventDetail() {
   function remove() {
     const doDelete = (scope: 'occurrence' | 'series') => run(actions.remove(event!.id, scope)).then((ok) => ok && router.back());
     if (event!.seriesId) {
-      Alert.alert('Delete recurring event', 'Delete only this occurrence, or the whole series? Completed occurrences are kept in your history.', [
+      ask('Delete recurring event', 'Delete only this occurrence, or the whole series? Completed occurrences are kept in your history.', [
         { text: 'Cancel', style: 'cancel' },
         { text: 'This event', style: 'destructive', onPress: () => doDelete('occurrence') },
         { text: 'Whole series', style: 'destructive', onPress: () => doDelete('series') },
       ]);
     } else {
-      Alert.alert(`Delete “${event!.title}”?`, 'This cannot be undone.', [
+      ask(`Delete “${event!.title}”?`, 'This cannot be undone.', [
         { text: 'Cancel', style: 'cancel' },
         { text: 'Delete', style: 'destructive', onPress: () => doDelete('occurrence') },
       ]);

@@ -72,7 +72,8 @@
     "typecheck": "tsc --noEmit",
     "db:up": "node scripts/test-db.js up",
     "db:down": "node scripts/test-db.js down",
-    "test:cloud": "jest --selectProjects cloud --runInBand"
+    "test:cloud": "jest --selectProjects cloud --runInBand",
+    "preview": "node scripts/preview-web.js"
   },
   "private": true,
   "jest": {

@@ -1,10 +1,11 @@
 import { useState } from 'react';
-import { Alert, Pressable, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
 import type { Category } from '@/domain/types';
 import { actions, useApp } from '@/state/app-store';
 import { Button, Card, Field, IconButton, Screen, Text } from '@/ui/components';
 import { radius, space, useTheme } from '@/ui/theme';
+import { ask } from '@/ui/dialog';
 
 const PALETTE = ['#4C6EF5', '#AE3EC9', '#2F9E44', '#F08C00', '#0C8599', '#E03131', '#D6336C', '#5C940D', '#1971C2', '#868E96'];
 
@@ -31,7 +32,7 @@ export default function Categories() {
           <View style={{ width: 14, height: 14, borderRadius: 7, backgroundColor: c.color }} />
           <Text style={{ flex: 1 }}>{c.name}</Text>
           <IconButton icon="create-outline" label={`Edit ${c.name}`} onPress={() => setEditing(c)} />
-          <IconButton icon="trash-outline" label={`Delete ${c.name}`} onPress={() => Alert.alert(`Delete “${c.name}”?`, 'Events in this category keep their details but lose the category.', [
+          <IconButton icon="trash-outline" label={`Delete ${c.name}`} onPress={() => ask(`Delete “${c.name}”?`, 'Events in this category keep their details but lose the category.', [
             { text: 'Cancel', style: 'cancel' }, { text: 'Delete', style: 'destructive', onPress: () => actions.deleteCategory(c.id) },
           ])} />
         </Card>

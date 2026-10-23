@@ -128,6 +128,26 @@ export function DateTimeField({ label, value, zone, onChange, mode = 'datetime',
     onChange(toUtcIso(next));
   };
   const box = { minHeight: 48, flex: 1, borderRadius: radius.md, borderWidth: 1, borderColor: error ? c.danger : c.border, backgroundColor: c.surface, paddingHorizontal: space.md, justifyContent: 'center' as const };
+  if (Platform.OS === 'web') {
+    // Browser preview: the native picker has no web implementation, so use HTML inputs.
+    const setPart = (part: 'date' | 'time', v: string) => {
+      if (!v) return;
+      const [a, b, d] = v.split(/[-:]/).map(Number);
+      const next = part === 'date' ? local.set({ year: a, month: b, day: d }) : local.set({ hour: a, minute: b });
+      if (next.isValid) onChange(toUtcIso(next));
+    };
+    const inputStyle = { flex: 1, minHeight: 48, borderRadius: radius.md, border: `1px solid ${error ? c.danger : c.border}`, background: c.surface, color: c.text, padding: '0 12px', fontSize: 16, colorScheme: dark ? 'dark' : 'light' };
+    return (
+      <View style={{ gap: 6 }}>
+        <Text variant="footnote" muted>{label}</Text>
+        <View style={{ flexDirection: 'row', gap: space.sm }}>
+          {mode !== 'time' ? <input aria-label={`${label} date`} type="date" value={local.toISODate()!} onChange={(e) => setPart('date', e.target.value)} style={inputStyle} /> : null}
+          {mode !== 'date' ? <input aria-label={`${label} time`} type="time" step={300} value={local.toFormat('HH:mm')} onChange={(e) => setPart('time', e.target.value)} style={inputStyle} /> : null}
+        </View>
+        {error ? <Text variant="caption" color={c.danger}>{error}</Text> : null}
+      </View>
+    );
+  }
   return (
     <View style={{ gap: 6 }}>
       <Text variant="footnote" muted>{label}</Text>

@@ -44,8 +44,10 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       'android.permission.READ_MEDIA_AUDIO',
     ],
   },
+  // Web is a UI preview only (voice, Google Sign-In and phone calendars are native features).
+  web: { output: 'single', favicon: './assets/images/favicon.png' },
   plugins: [
-    'expo-router',
+    ['expo-router', { headers: { 'Cross-Origin-Embedder-Policy': 'credentialless', 'Cross-Origin-Opener-Policy': 'same-origin' } }],
     ['expo-splash-screen', { backgroundColor: '#F6F6F3', image: './assets/images/splash-icon.png', imageWidth: 96, dark: { backgroundColor: '#0F1115' } }],
     'expo-sqlite',
     'expo-secure-store',

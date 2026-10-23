@@ -9,6 +9,16 @@ A private, local-first calendar for iOS and Android with voice scheduling, guara
 
 Built with Expo SDK 58 (React Native 0.88, TypeScript, Expo Router).
 
+## See the UI
+
+```bash
+./run-ui.sh            # browser preview → http://localhost:8090 (no phone or emulator needed)
+./run-ui.sh android    # real app on an Android phone/emulator (needs Android Studio / SDK)
+./run-ui.sh ios        # iOS simulator (macOS + Xcode)
+```
+
+In the browser, press F12 → Ctrl+Shift+M for a phone-sized view. The preview is for looking at screens: data resets on reload, and voice, Google Sheets, reminders and phone-calendar checks only work in the mobile app.
+
 ## Quick start
 
 ```bash

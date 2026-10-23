@@ -1,0 +1,99 @@
+/**
+ * Native-module mocks for UI tests. Everything else (repository, SQLite schema,
+ * domain logic, sync worker) is real; SQLite runs in-memory via better-sqlite3.
+ */
+import { randomUUID } from 'node:crypto';
+
+import { FakeGoogle } from '../helpers/fake-google';
+
+export const fakeGoogle = new FakeGoogle();
+export const speechListeners: Record<string, ((e: any) => void)[]> = {};
+export const googleState = { signedIn: false, revoked: false };
+
+jest.mock('expo-crypto', () => ({ randomUUID: () => require('node:crypto').randomUUID() }));
+jest.mock('@expo/vector-icons/Ionicons', () => {
+  const { Text } = require('react-native');
+  const Icon = ({ name }: { name: string }) => require('react').createElement(Text, { accessibilityElementsHidden: true }, `[${name}]`);
+  return { __esModule: true, default: Icon };
+});
+jest.mock('expo-haptics', () => ({ selectionAsync: async () => undefined }));
+
+jest.mock('@/data/expo-sqlite-db', () => ({
+  openExpoDb: async () => {
+    const { memoryDb } = require('../local-db/node-db');
+    const db = await memoryDb();
+    return { ...db, close: async () => undefined, deleteFile: async () => undefined };
+  },
+}));
+
+jest.mock('expo-notifications', () => ({
+  setNotificationHandler: jest.fn(),
+  setNotificationChannelAsync: jest.fn(async () => null),
+  getPermissionsAsync: jest.fn(async () => ({ status: 'granted', canAskAgain: true })),
+  requestPermissionsAsync: jest.fn(async () => ({ status: 'granted' })),
+  scheduleNotificationAsync: jest.fn(async () => `n-${Math.random()}`),
+  cancelScheduledNotificationAsync: jest.fn(async () => undefined),
+  cancelAllScheduledNotificationsAsync: jest.fn(async () => undefined),
+  addNotificationResponseReceivedListener: jest.fn(() => ({ remove: jest.fn() })),
+  AndroidImportance: { HIGH: 4 },
+  SchedulableTriggerInputTypes: { DATE: 'date' },
+}));
+
+jest.mock('expo-calendar', () => ({
+  getCalendarPermissions: async () => ({ granted: false }),
+  requestCalendarPermissions: async () => ({ granted: false }),
+  getCalendars: async () => [],
+  listEvents: async () => [],
+  EntityTypes: { EVENT: 'event' },
+}));
+
+jest.mock('expo-speech-recognition', () => {
+  const { speechListeners: l } = require('./mocks');
+  return {
+    ExpoSpeechRecognitionModule: {
+      requestPermissionsAsync: async () => ({ granted: true }),
+      isRecognitionAvailable: () => true,
+      supportsOnDeviceRecognition: () => true,
+      start: () => (l.start ?? []).forEach((f: any) => f({})),
+      stop: () => undefined,
+      abort: () => undefined,
+    },
+    useSpeechRecognitionEvent: (name: string, fn: (e: any) => void) => {
+      const React = require('react');
+      React.useEffect(() => {
+        (l[name] ??= []).push(fn);
+        return () => {
+          l[name] = l[name].filter((x: any) => x !== fn);
+        };
+      });
+    },
+  };
+});
+
+jest.mock('@react-native-google-signin/google-signin', () => {
+  const { googleState: g } = require('./mocks');
+  const user = { user: { email: 'me@example.com' }, scopes: ['https://www.googleapis.com/auth/drive.file'] };
+  return {
+    GoogleSignin: {
+      configure: jest.fn(),
+      hasPlayServices: async () => true,
+      signIn: async () => { g.signedIn = true; g.revoked = false; return { type: 'success', data: user }; },
+      addScopes: async () => ({ type: 'success', data: user }),
+      signInSilently: async () => (g.signedIn && !g.revoked ? { type: 'success', data: user } : { type: 'noSavedCredentialFound', data: null }),
+      getCurrentUser: () => (g.signedIn && !g.revoked ? user : null),
+      getTokens: async () => { if (g.revoked) throw Object.assign(new Error('SIGN_IN_REQUIRED'), { code: 'SIGN_IN_REQUIRED' }); return { accessToken: 'token', idToken: null }; },
+      revokeAccess: async () => { g.signedIn = false; return null; },
+      signOut: async () => { g.signedIn = false; return null; },
+    },
+    isSuccessResponse: (r: any) => r?.type === 'success',
+    isErrorWithCode: (e: any) => !!e?.code,
+    statusCodes: { SIGN_IN_REQUIRED: 'SIGN_IN_REQUIRED', IN_PROGRESS: 'IN_PROGRESS', PLAY_SERVICES_NOT_AVAILABLE: 'PLAY_SERVICES_NOT_AVAILABLE' },
+  };
+});
+
+jest.mock('expo-router', () => {
+  const { router: r } = require('./router-mock');
+  return { router: r, Stack: { Screen: () => null }, useLocalSearchParams: () => r.params, Link: () => null };
+});
+
+export const newId = randomUUID;

@@ -1,0 +1,68 @@
+import type { ConfigContext, ExpoConfig } from 'expo/config';
+
+/**
+ * App configuration. Store identifiers come from the environment so forks can
+ * publish under their own IDs (see .env.example and docs/DEPLOYMENT.md).
+ */
+const APP_ID = process.env.APP_BUNDLE_ID ?? 'ai.clarityx.dayflow';
+const GOOGLE_IOS_URL_SCHEME = process.env.EXPO_PUBLIC_GOOGLE_IOS_URL_SCHEME; // com.googleusercontent.apps.<id>
+
+export default ({ config }: ConfigContext): ExpoConfig => ({
+  ...config,
+  name: 'DayFlow',
+  slug: 'dayflow',
+  version: '1.0.0',
+  orientation: 'portrait',
+  icon: './assets/images/icon.png',
+  scheme: 'dayflow',
+  userInterfaceStyle: 'automatic',
+  ios: {
+    bundleIdentifier: APP_ID,
+    supportsTablet: false,
+    infoPlist: {
+      ITSAppUsesNonExemptEncryption: false,
+    },
+  },
+  android: {
+    package: APP_ID,
+    versionCode: 1,
+    adaptiveIcon: {
+      backgroundColor: '#3B5BDB',
+      foregroundImage: './assets/images/android-icon-foreground.png',
+      backgroundImage: './assets/images/android-icon-background.png',
+      monochromeImage: './assets/images/android-icon-monochrome.png',
+    },
+    predictiveBackGestureEnabled: false,
+    // Keep the permission list minimal for Play review and user trust.
+    blockedPermissions: [
+      'android.permission.WRITE_CALENDAR',
+      'android.permission.READ_EXTERNAL_STORAGE',
+      'android.permission.WRITE_EXTERNAL_STORAGE',
+      'android.permission.SYSTEM_ALERT_WINDOW',
+      'android.permission.READ_MEDIA_IMAGES',
+      'android.permission.READ_MEDIA_VIDEO',
+      'android.permission.READ_MEDIA_AUDIO',
+    ],
+  },
+  plugins: [
+    'expo-router',
+    ['expo-splash-screen', { backgroundColor: '#F6F6F3', image: './assets/images/splash-icon.png', imageWidth: 96, dark: { backgroundColor: '#0F1115' } }],
+    'expo-sqlite',
+    'expo-secure-store',
+    ['expo-speech-recognition', {
+      microphonePermission: 'DayFlow uses the microphone only while you hold a voice command, to create or update events.',
+      speechRecognitionPermission: 'DayFlow converts your voice command to text to schedule events. Audio is not saved.',
+      androidSpeechServicePackages: ['com.google.android.googlequicksearchbox'],
+    }],
+    ['expo-notifications', { color: '#3B5BDB' }],
+    ['expo-calendar', { calendarPermission: 'DayFlow reads busy times from your calendars to avoid double-booking. Nothing is uploaded.' }],
+    'expo-sharing',
+    'expo-localization',
+    '@react-native-community/datetimepicker',
+    GOOGLE_IOS_URL_SCHEME
+      ? ['@react-native-google-signin/google-signin', { iosUrlScheme: GOOGLE_IOS_URL_SCHEME }]
+      : '@react-native-google-signin/google-signin',
+  ],
+  experiments: { typedRoutes: true, reactCompiler: true },
+  extra: { eas: { projectId: process.env.EAS_PROJECT_ID } },
+});

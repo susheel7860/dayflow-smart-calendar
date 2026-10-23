@@ -1,0 +1,39 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: dayflow_test
+        ports: ['54329:5432']
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npx eslint .
+      - run: npx tsc --noEmit
+      - name: Unit, local database and UI tests
+        run: npm test -- --ci
+      - name: Optional cloud module (Postgres) tests
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -h 127.0.0.1 -p 54329 -U postgres -d dayflow_test -v ON_ERROR_STOP=1 -f server/cloud-sync/tests/supabase-shim.sql
+          for f in server/cloud-sync/migrations/*.sql; do psql -h 127.0.0.1 -p 54329 -U postgres -d dayflow_test -v ON_ERROR_STOP=1 -q -f "$f"; done
+          npm run test:cloud -- --ci
+      - name: Bundle check (Android)
+        run: npx expo export --platform android --output-dir dist

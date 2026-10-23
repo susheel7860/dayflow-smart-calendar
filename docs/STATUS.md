@@ -1,0 +1,54 @@
+# Status (2026-10-24)
+
+## Implemented
+
+| Area | Status |
+| --- | --- |
+| Screens | Sign-in, onboarding (time zone, permissions on opt-in), Today dashboard, Calendar (day, 3-day, week, month, agenda; swipe; current-time line; category colors; device-calendar busy overlay; clash highlight; search and category filter), create/edit/detail, voice assistant, completed history (filters, scheduled vs actual, sync badges, paging), insights, Google Sheets, settings, categories |
+| Event lifecycle | Create, view, edit, delete, complete (actual time and notes), undo, start/pause, cancel/restore, reschedule, duplicate, search, filter |
+| Recurrence | Daily, weekly (weekdays), monthly, interval, until or count; single-occurrence vs series edits and deletes; rolling 12-month horizon |
+| Conflict prevention | Mutex + transactional revalidation + SQLite trigger backstop; buffer; device calendars; series; suggestions |
+| Voice | Real speech recognition (expo-speech-recognition), typed fallback, create, move, complete, cancel and query; clarification questions; ambiguity picker; destructive confirmation |
+| Sheets | On-device Google Sign-In (`drive.file`), spreadsheet creation, durable outbox, idempotent upsert, backoff, retry, crash recovery, reauth pause, disconnect and reconnect |
+| Reminders | Local notifications, default reminders, reschedule and cancel on change, permission handling, rolling window |
+| Account & privacy | Supabase email sign-in, per-account local database, JSON export, sign-out (keep or wipe), account deletion (Edge Function) |
+| Design | Light/dark tokens, accessible labels and roles, font scaling (capped at 1.8×), 44–48 pt touch targets, empty and error states |
+
+## Verified on this machine
+
+| Check | Result |
+| --- | --- |
+| `npx eslint . --max-warnings 0` | Pass |
+| `npx tsc --noEmit` (strict) | Pass |
+| Unit tests (date parsing, DST, midnight, conflicts, recurrence, statuses, completion maths, voice parser, reminders) | 42/42 |
+| Local database tests (real SQLite schema: conflicts, 10-way concurrency, triggers, series edits, idempotent completion, outbox, crash recovery, backoff, expired credentials, recurring rows) | 21/21 |
+| UI flow tests (create; overlap rejection and suggestion; reschedule; complete; voice with mocked speech; AM/PM clarification; ambiguous target; Sheets connect, disconnect and reconnect; failed-sync recovery; expired access) | 10/10 |
+| Optional cloud module on PostgreSQL 16 (RLS, concurrency, exclusion constraint, outbox) | 30/30 |
+| `expo export` Android and iOS bundles | Pass |
+| `expo-doctor` | 20/20 |
+| `expo prebuild` (Android) with permission audit | Pass |
+
+## Not verified here
+
+- **Running on a real device or emulator.** This machine has no Android SDK or iOS simulator. The UI flows are covered by component tests, but layout, gestures, notifications, speech and Google Sign-In still need a manual smoke test on a development build (Android and iOS).
+- **Live Google and Supabase.** No credentials were available. Sheets is tested against a faithful fake of the REST endpoints it uses.
+- **Performance baselines** (cold start, calendar scroll FPS) have not been measured. Measure them on a mid-range Android device before release.
+
+## Needs your accounts or configuration
+
+1. Supabase project (URL and anon key) and the deployed `delete-account` function (SETUP §3).
+2. Google Cloud OAuth clients (web, Android with debug, upload and **Play signing** SHA-1s; iOS optional) and a published consent screen (SETUP §4).
+3. `APP_BUNDLE_ID`, chosen permanently before the first Play upload. The default `ai.clarityx.dayflow` is a placeholder.
+4. A hosted privacy policy and a web account-deletion page (DEPLOYMENT).
+5. A license for the repository (none is included; that means all rights reserved).
+
+## Known limitations & future work
+
+- No cross-device sync in v1, by design (local-first). `server/cloud-sync` holds a tested backend if you want it later, but it changes the privacy disclosures.
+- External calendars are checked but cannot be locked (see ARCHITECTURE).
+- Hindi/Hinglish: lexicon architecture and basic phrases only. English is the supported language.
+- Sheets sync runs while the app is open (after changes, on start and foreground, on reconnect). Background sync (expo-background-task) is not added yet.
+- Linking an existing spreadsheet would need the broader `spreadsheets` scope; v1 creates its own sheet.
+- Microsoft Excel (Graph) integration is not started.
+- No app-level database encryption (relies on OS device encryption).
+- No "this and following" series edit. Series edits apply to all future occurrences.

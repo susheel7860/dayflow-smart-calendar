@@ -39,3 +39,11 @@ Docs: https://docs.expo.dev/eas/index.md
 - If `ios/` and `android/` directories do not exist, they are generated (Continuous Native Generation). Never create or edit them by hand — configure native behavior in `app.json` and config plugins.
 - Expo Go only includes its bundled native modules. After adding a library with native code, the app needs a development build: `npx expo run:ios|android` locally, or `eas build --profile development`.
 - Prefer recommended Expo modules over third-party libraries, and check your available skills before adding dependencies. Docs: https://docs.expo.dev/versions/latest/index.md
+
+## DayFlow project notes
+
+- Local-first: all calendar data is in on-device SQLite (`src/data/sql.ts`). Supabase is used for sign-in only. Do not add server-side storage of user content without updating docs/SECURITY_PRIVACY.md and the Play Data safety answers.
+- All event writes go through `EventRepository` (mutex + transaction + SQLite triggers). Never write event SQL from screens.
+- Schema changes: append to `MIGRATIONS`; never edit shipped migrations.
+- Node 22 is required (`nvm use`). Run `npx eslint .`, `npx tsc --noEmit` and `npm test` before finishing.
+- `server/cloud-sync/` is an optional, unused backend kept for future multi-device sync.

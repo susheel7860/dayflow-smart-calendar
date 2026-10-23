@@ -1,56 +1,60 @@
-# Welcome to your Expo app 👋
+# DayFlow
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+A private, local-first calendar for iOS and Android with voice scheduling, guaranteed no double-booking, and automatic logging of completed activities to the user's own Google Sheet.
 
-## Get started
+- **Your calendar stays on your phone.** Events live in an on-device SQLite database. The server only handles sign-in (email + password via Supabase Auth).
+- **No overlaps, ever.** Every write is serialized, re-validated inside a transaction (with an optional buffer and the phone's other calendars), and backstopped by database triggers. Conflicts come with suggested free slots.
+- **Voice-first.** "Schedule gym every Monday, Wednesday and Friday at 7 AM." The parser never guesses a missing date or AM/PM; it asks.
+- **Completion tracking.** Completing an event writes a durable outbox record in the same transaction; a worker upserts it to Google Sheets (idempotent, retried with backoff, recoverable after crashes).
 
-1. Install dependencies
+Built with Expo SDK 58 (React Native 0.88, TypeScript, Expo Router).
 
-   ```bash
-   npm install
-   ```
-
-2. Start the app
-
-   ```bash
-   npx expo start
-   ```
-
-In the output, you'll find options to open the app in a
-
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
-
-You can start developing by editing the files inside the **src/app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
-
-## Get a fresh project
-
-When you're ready, run:
+## Quick start
 
 ```bash
-npm run reset-project
+nvm use            # Node 22 (see .nvmrc) — required by Expo SDK 58
+npm install
+cp .env.example .env   # optional: leave Supabase empty for local dev mode
+npm test               # unit + on-device database + UI tests
+npx expo run:android   # development build (voice, Google Sign-In and calendar need native modules)
 ```
 
-This command will move the starter code to the **example** directory and create a blank **src/app** directory where you can start developing.
+Without Supabase keys the app runs in a clearly labelled **development mode** with a single local profile, so you can try everything except sign-in. Google Sheets needs a Google OAuth client ID — see [docs/SETUP.md](docs/SETUP.md).
 
-### Other setup steps
+> Expo Go is not enough: speech recognition, Google Sign-In and device calendars are native modules. Use a development build (`npx expo run:android` / `run:ios`, or `eas build --profile development`).
 
-- To set up ESLint for linting, run `npx expo lint`, or follow our guide on ["Using ESLint and Prettier"](https://docs.expo.dev/guides/using-eslint/)
-- If you'd like to set up unit testing, follow our guide on ["Unit Testing with Jest"](https://docs.expo.dev/develop/unit-testing/)
-- Learn more about the TypeScript setup in this template in our guide on ["Using TypeScript"](https://docs.expo.dev/guides/typescript/)
+## Scripts
 
-## Learn more
+| Command | What it does |
+| --- | --- |
+| `npm test` | Unit, local-database (real SQLite schema) and UI flow tests |
+| `npm run typecheck` | TypeScript (strict) |
+| `npx eslint .` | Lint (includes React Compiler rules) |
+| `npm run db:up` / `npm run test:cloud` | Optional cloud module: start Postgres in Docker and run its tests |
+| `npx expo export --platform android` | Bundle check |
 
-To learn more about developing your project with Expo, look at the following resources:
+## Project layout
 
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
+```
+src/
+  app/            Screens (Expo Router): tabs, event create/edit/detail, voice, integrations, settings
+  domain/         Pure logic: time zones, conflicts, recurrence, statuses, insights, voice parser
+  data/           SQLite schema + repositories (the trusted persistence layer)
+  sync/           Google Sheets client + durable outbox worker
+  services/       Auth (Supabase), Google Sign-In, notifications, speech, device calendars, export
+  state/          App store and actions
+  ui/, features/  Design system and screen building blocks
+supabase/         Sign-in config + the delete-account Edge Function (only server code)
+server/cloud-sync Optional future multi-device backend (Postgres, RLS, outbox) — not used by v1
+tests/            unit/, local-db/, ui/
+docs/             Architecture, API, setup, deployment, security & privacy, status
+```
 
-## Join the community
+## Documentation
 
-Join our community of developers creating universal apps.
-
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+- [Architecture](docs/ARCHITECTURE.md): how conflict prevention, recurrence, completion and sync work
+- [API & contracts](docs/API.md): repository operations, error codes, spreadsheet format
+- [Setup](docs/SETUP.md): environment, Supabase, Google Cloud, development builds
+- [Deployment](docs/DEPLOYMENT.md): EAS builds, Google Play release checklist, Data safety answers
+- [Security & privacy](docs/SECURITY_PRIVACY.md), plus a [privacy policy template](docs/PRIVACY_POLICY_TEMPLATE.md)
+- [Status](docs/STATUS.md): what is done, what is tested, known limitations, and what needs credentials

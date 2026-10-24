@@ -11,6 +11,8 @@ A private, local-first calendar for iOS and Android with voice scheduling, guara
 
 Built with Expo SDK 58 (React Native 0.88, TypeScript, Expo Router).
 
+![DayFlow system context](docs/diagrams/1-system-context.png)
+
 ## See the UI
 
 ```bash
@@ -67,7 +69,7 @@ docs/             Architecture, API, setup, deployment, security & privacy, stat
 
 ## Documentation
 
-- [Architecture](docs/ARCHITECTURE.md): how conflict prevention, recurrence, completion and sync work
+- [Architecture](docs/ARCHITECTURE.md): how conflict prevention, recurrence, completion and sync work, with [diagrams](docs/architecture.drawio) (draw.io, also as PNG)
 - [API & contracts](docs/API.md): repository operations, error codes, spreadsheet format
 - [Setup](docs/SETUP.md): environment, Supabase, Google Cloud, development builds
 - [Deployment](docs/DEPLOYMENT.md): EAS builds, Google Play release checklist, Data safety answers

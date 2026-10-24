@@ -3,7 +3,7 @@
 ## 1. Tooling
 
 - **Node 22.13+** (`nvm use`; `.nvmrc` pins 22). Expo SDK 58 / React Native 0.88 do not support Node 20.
-- Android: Android Studio with an emulator or a device, for `npx expo run:android`. Or build in the cloud with EAS.
+- Android: the Android SDK (Android Studio or just the command-line tools, see below) with an emulator or a device. Or build in the cloud with EAS.
 - iOS: a Mac with Xcode for local builds, or EAS Build.
 - Docker: only for the optional `server/cloud-sync` tests.
 
@@ -24,6 +24,30 @@ npx expo start --dev-client
 ```
 
 With no `.env` the app starts in **development mode**: no sign-in, one local profile, and a banner says so.
+
+### Building locally on Linux (no Android Studio needed)
+
+`./run-ui.sh apk` builds a standalone release APK (`./DayFlow.apk`, signed with the debug key, for testing only). It needs:
+
+- **Android SDK** at `~/Android/Sdk` (or `ANDROID_HOME`), with the command-line tools and:
+  ```bash
+  sdkmanager "platform-tools" "platforms;android-37.0" "build-tools;37.0.0" "ndk;27.1.12297006" "cmake;3.22.1"
+  ```
+- **A full JDK 17** (with `javac`; a JRE is not enough). `run-ui.sh` picks up `~/.jdks/jdk-17*` or `/usr/lib/jvm/java-17-openjdk-*`.
+- For `./run-ui.sh android` (dev server): a higher file-watcher limit, once:
+  ```bash
+  echo fs.inotify.max_user_watches=524288 | sudo tee /etc/sysctl.d/60-inotify.conf && sudo sysctl --system
+  ```
+
+Install on an emulator or a USB-connected phone with `adb install -r DayFlow.apk`. iOS builds need macOS with Xcode, or `eas build --platform ios`.
+
+### Trying the assistant entry points
+
+```bash
+adb shell am start -a android.intent.action.VIEW -d "'dayflow://voice?text=Schedule%20gym%20tomorrow%20at%207%20AM'"
+```
+
+Long-press the app icon for the Add event / Voice / Today shortcuts. Siri phrases ("Add an event in DayFlow") work on an iOS build; see Settings → Assistants & shortcuts in the app.
 
 ## 3. Sign-in (Supabase Auth only)
 

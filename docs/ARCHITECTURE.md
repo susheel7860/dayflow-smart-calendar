@@ -1,5 +1,30 @@
 # Architecture
 
+## Diagrams
+
+The editable source is [`architecture.drawio`](architecture.drawio): open it at [app.diagrams.net](https://app.diagrams.net) or with the Draw.io VS Code extension. It has six pages, also exported as PNG below. After editing a page, export it again (File → Export as → PNG, 150 % zoom) over the matching file in [`diagrams/`](diagrams/).
+
+| Page | Shows |
+| --- | --- |
+| [1 · System context](diagrams/1-system-context.png) | What lives on the phone, the only two network destinations, and outside entry points |
+| [2 · App layers](diagrams/2-app-layers.png) | Code layers in `src/` and who calls whom |
+| [3 · Safe event write](diagrams/3-safe-event-write.png) | Mutex → transaction re-check → triggers; what happens on a clash |
+| [4 · Assistants & links](diagrams/4-assistants-and-links.png) | Siri, shortcuts and links, with each security gate |
+| [5 · Sheets outbox](diagrams/5-sheets-outbox.png) | `sync_jobs` states, retries, auth pause, crash recovery |
+| [6 · Event status](diagrams/6-event-status.png) | Allowed status transitions |
+
+![System context](diagrams/1-system-context.png)
+
+![App layers](diagrams/2-app-layers.png)
+
+![Safe event write](diagrams/3-safe-event-write.png)
+
+![Assistants and links](diagrams/4-assistants-and-links.png)
+
+![Sheets outbox](diagrams/5-sheets-outbox.png)
+
+![Event status](diagrams/6-event-status.png)
+
 ## Principles
 
 1. **Local-first, minimal server data.** The device is the source of truth for all calendar data. The backend (Supabase) stores only the sign-in identity (email, password hash). This keeps the privacy surface, Play Store Data safety disclosures and running costs small.
@@ -24,11 +49,12 @@
 
 | Layer | Files | Notes |
 | --- | --- | --- |
-| Screens | `src/app/**` | Expo Router; `Stack.Protected` gates sign-in → onboarding → app |
+| Screens | `src/app/**` | Expo Router; `Stack.Protected` gates sign-in → onboarding → app; `AppLockGate` covers the app when locked |
 | State | `src/state/app-store.ts` | zustand; one SQLite database per signed-in account (`dayflow-<userId>.db`) |
 | Persistence | `src/data/sql.ts`, `event-repository.ts`, `settings-repository.ts` | Schema migrations, triggers, repositories |
 | Sync | `src/sync/sheets.ts`, `sheets-worker.ts` | Sheets REST client + outbox processor |
-| Services | `src/services/*` | Auth, Google Sign-In, notifications, speech, device calendar, export |
+| Services | `src/services/*` | Auth, Google Sign-In, notifications, speech, device calendar, app lock, Siri bridge, export |
+| Entry points | `src/app/+native-intent.tsx`, `app-intents/`, `plugins/` | Link allowlist, Siri intents (Swift), Android app shortcuts |
 | Domain | `src/domain/*` | Pure TypeScript, Luxon for all date math |
 
 ## Conflict prevention

@@ -37,7 +37,15 @@ fi
 
 case "${1:-web}" in
   web)     PORT="${PORT:-8090}" node scripts/preview-web.js ;;
-  android) npx expo run:android ;;
+  android)
+    # Metro watches every folder in the project; Linux's default inotify limit is too low for that.
+    watches=$(cat /proc/sys/fs/inotify/max_user_watches 2>/dev/null || echo 524288)
+    if [ "$watches" -lt 524288 ]; then
+      echo "Your Linux file-watcher limit is $watches; the dev server needs more. Run once:" >&2
+      echo "  echo fs.inotify.max_user_watches=524288 | sudo tee /etc/sysctl.d/60-inotify.conf && sudo sysctl --system" >&2
+      exit 1
+    fi
+    npx expo run:android ;;
   apk)
     [ -d android ] || CI=1 npx expo prebuild --platform android
     (cd android && ./gradlew assembleRelease -PreactNativeArchitectures=arm64-v8a,x86_64 -Dorg.gradle.java.installations.paths="$JAVA_HOME")

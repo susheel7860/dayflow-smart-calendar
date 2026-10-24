@@ -411,10 +411,13 @@ export function parseCommand(transcript: string, ctx: ParseContext): ParsedComma
     });
   }
   if (recurrence && !fields.date) {
-    // First occurrence: today if it matches the rule, else the next matching day.
+    // First occurrence: today if it matches the rule and its time is still ahead, else the next matching day.
+    const s = fields.start;
+    const todayOk = !s?.meridiemKnown || now.startOf('day').set({ hour: s.hour, minute: s.minute }) > now;
+    const from = todayOk ? now.startOf('day') : now.startOf('day').plus({ days: 1 });
     const first = recurrence.byWeekday?.length
-      ? recurrence.byWeekday.map((wd) => nextWeekday(now.startOf('day'), wd, true)).sort((a, b) => a.toMillis() - b.toMillis())[0]
-      : now.startOf('day');
+      ? recurrence.byWeekday.map((wd) => nextWeekday(from, wd, true)).sort((a, b) => a.toMillis() - b.toMillis())[0]
+      : from;
     fields.date = first.toISODate()!;
   }
   return { intent: 'create', transcript, fields, issues };

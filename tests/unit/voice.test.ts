@@ -11,6 +11,24 @@ const ctx = { now, zone };
 const defaults = { zone, now, defaultDurationMinutes: 60, defaultReminders: [10] };
 const local = (iso: string) => DateTime.fromISO(iso).setZone(zone).toFormat('yyyy-MM-dd HH:mm');
 
+describe('voice parser – repeating events never start in the past', () => {
+  const first = (text: string) => {
+    const cmd = parseCommand(text, ctx);
+    if (cmd.intent !== 'create') throw new Error('expected create');
+    return cmd.fields.date;
+  };
+  it('starts next week when today’s time has passed (Saturday 9 AM now)', () => {
+    expect(first('Schedule yoga every Saturday at 7 AM')).toBe('2026-10-31');
+  });
+  it('starts today when the time is still ahead', () => {
+    expect(first('Schedule yoga every Saturday at 6 PM')).toBe('2026-10-24');
+  });
+  it('daily: tomorrow if passed, today if ahead', () => {
+    expect(first('Schedule standup every day at 8 AM')).toBe('2026-10-25');
+    expect(first('Schedule standup every day at 10 AM')).toBe('2026-10-24');
+  });
+});
+
 describe('voice parser – create', () => {
   it('Schedule a project review tomorrow from 3 to 4 PM', () => {
     const cmd = parseCommand('Schedule a project review tomorrow from 3 to 4 PM.', ctx);

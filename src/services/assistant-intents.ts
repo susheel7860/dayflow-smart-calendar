@@ -1,10 +1,18 @@
+import * as Device from 'expo-device';
 import { isAvailable, removePendingInvocationAsync, useAppIntents, type AppIntentInvocation } from 'expo-app-intents';
 import { router } from 'expo-router';
+import { Platform } from 'react-native';
 
 import { sanitizeAssistantText } from '../domain/assistant';
 
 /** True on iPhones, where Siri and the Shortcuts app can call DayFlow (app-intents/*.swift). */
 export const siriAvailable = isAvailable();
+
+/** The assistants this phone is likely to have, for permission prompts and settings. */
+export function assistantNames(): string {
+  if (Platform.OS === 'ios') return 'Siri and the Shortcuts app';
+  return /samsung/i.test(Device.manufacturer ?? '') ? 'Bixby, Gemini and other apps' : 'Gemini and other apps';
+}
 
 /** Where a Siri / Shortcuts invocation should take the user. Unknown intents are ignored. */
 export function routeForIntent(inv: Pick<AppIntentInvocation, 'name' | 'params'>): { pathname: '/voice'; params?: { text: string } } | { pathname: '/' } | null {

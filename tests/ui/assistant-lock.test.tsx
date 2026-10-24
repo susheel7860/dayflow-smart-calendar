@@ -32,10 +32,17 @@ afterEach(() => jest.restoreAllMocks());
 afterAll(() => useApp.getState().close());
 
 describe('requests from assistants and links', () => {
-  it('pre-fills the voice screen but saves nothing until the user confirms', async () => {
+  const allow = () => act(async () => { await actions.updatePrefs({ assistantAccess: 'allowed' }); });
+
+  it('asks permission first; Allow pre-fills but saves nothing until Confirm', async () => {
     router.params = { text: 'Schedule lunch tomorrow at 1 PM' };
     const Voice = require('@/app/voice').default;
     await render(<Voice />);
+    expect(screen.getByText('Allow requests from assistants?')).toBeTruthy();
+    expect(screen.queryByText('Check the details, then confirm')).toBeNull();
+    expect(screen.getByTestId('voice-input').props.value).toBe('');
+    await fireEvent.press(screen.getByTestId('assistant-allow'));
+    expect(useApp.getState().prefs!.assistantAccess).toBe('allowed');
     expect(screen.getByText('Request from outside DayFlow')).toBeTruthy();
     expect(await screen.findByText('Check the details, then confirm')).toBeTruthy();
     expect(screen.getByTestId('event-title').props.value).toBe('Lunch');
@@ -45,8 +52,36 @@ describe('requests from assistants and links', () => {
     expect((await listAll())[0]).toMatchObject({ title: 'Lunch', source: 'voice' });
   });
 
+  it('“Only this time” pre-fills without remembering the choice', async () => {
+    router.params = { text: 'Schedule lunch tomorrow at 1 PM' };
+    const Voice = require('@/app/voice').default;
+    await render(<Voice />);
+    await fireEvent.press(screen.getByTestId('assistant-once'));
+    expect(await screen.findByText('Check the details, then confirm')).toBeTruthy();
+    expect(useApp.getState().prefs!.assistantAccess).toBe('ask');
+  });
+
+  it('“Don’t allow” drops the request and blocks later ones', async () => {
+    router.params = { text: 'Schedule lunch tomorrow at 1 PM' };
+    const Voice = require('@/app/voice').default;
+    await render(<Voice />);
+    await fireEvent.press(screen.getByTestId('assistant-deny'));
+    expect(useApp.getState().prefs!.assistantAccess).toBe('blocked');
+    expect(screen.getByText('A request from another app was blocked')).toBeTruthy();
+    expect(screen.queryByText('Check the details, then confirm')).toBeNull();
+    expect(screen.getByTestId('voice-input').props.value).toBe('');
+    await screen.unmount();
+    // A later request is not shown at all.
+    router.params = { text: 'Schedule dinner tomorrow at 8 PM' };
+    await render(<Voice />);
+    expect(screen.getByText('A request from another app was blocked')).toBeTruthy();
+    expect(screen.queryByText('Allow requests from assistants?')).toBeNull();
+    expect(screen.queryByText(/dinner/i)).toBeNull();
+  });
+
   it('cleans hidden characters out of incoming text', async () => {
-    router.params = { text: '‮Schedule\u0000 gym​ tomorrow at 7 AM' };
+    await allow();
+    router.params = { text: '\u202ESchedule\u0000 gym\u200B tomorrow at 7 AM' };
     const Voice = require('@/app/voice').default;
     await render(<Voice />);
     expect(screen.getByTestId('voice-input').props.value).toBe('Schedule gym tomorrow at 7 AM');
@@ -54,6 +89,7 @@ describe('requests from assistants and links', () => {
   });
 
   it('ignores a destructive request until it is confirmed', async () => {
+    await allow();
     await act(async () => {
       const start = new Date(Date.now() + 2 * 86400000);
       start.setUTCHours(18, 0, 0, 0);
@@ -64,6 +100,52 @@ describe('requests from assistants and links', () => {
     await render(<Voice />);
     expect(await screen.findByTestId('voice-confirm')).toBeTruthy();
     expect((await listAll())[0].status).toBe('planned');
+  });
+});
+
+describe('events in the past', () => {
+  function pastDraft() {
+    const start = new Date(Date.now() - 3 * 3600000);
+    return { title: 'Forgot to log', startAt: start.toISOString(), endAt: new Date(start.getTime() + 3600000).toISOString(), timeZone: zone, priority: 'medium' as const, reminders: [], source: 'manual' as const };
+  }
+  function answerAlert(button: string) {
+    return jest.spyOn(Alert, 'alert').mockImplementation((_t, _m, buttons) => {
+      buttons?.find((b) => b.text === button)?.onPress?.();
+    });
+  }
+
+  it('warns and does not save when the user chooses to change the time', async () => {
+    const alert = answerAlert('Change time');
+    const { EventForm } = require('@/features/event-form');
+    const onSaved = jest.fn();
+    await render(<EventForm initial={pastDraft()} onSaved={onSaved} />);
+    expect(screen.getByText('This time has already passed')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('save-event'));
+    await waitFor(() => expect(alert).toHaveBeenCalledWith('This time has already passed', expect.stringMatching(/is in the past/), expect.any(Array)));
+    expect(onSaved).not.toHaveBeenCalled();
+    expect(await listAll()).toHaveLength(0);
+  });
+
+  it('saves after “Save anyway” (e.g. logging something already done)', async () => {
+    answerAlert('Save anyway');
+    const { EventForm } = require('@/features/event-form');
+    const onSaved = jest.fn();
+    await render(<EventForm initial={pastDraft()} onSaved={onSaved} />);
+    await fireEvent.press(screen.getByTestId('save-event'));
+    await waitFor(() => expect(onSaved).toHaveBeenCalled());
+    expect(await listAll()).toHaveLength(1);
+  });
+
+  it('does not warn for future events', async () => {
+    const alert = jest.spyOn(Alert, 'alert');
+    const { EventForm } = require('@/features/event-form');
+    const onSaved = jest.fn();
+    const start = new Date(Date.now() + 26 * 3600000);
+    await render(<EventForm initial={{ ...pastDraft(), startAt: start.toISOString(), endAt: new Date(start.getTime() + 3600000).toISOString() }} onSaved={onSaved} />);
+    expect(screen.queryByText('This time has already passed')).toBeNull();
+    await fireEvent.press(screen.getByTestId('save-event'));
+    await waitFor(() => expect(onSaved).toHaveBeenCalled());
+    expect(alert).not.toHaveBeenCalled();
   });
 });
 

@@ -1,12 +1,12 @@
 import { useEffect, useMemo, useState } from 'react';
 import { View } from 'react-native';
 
-import { minutesBetween, toZoned } from '../domain/time';
+import { formatRange, minutesBetween, toZoned } from '../domain/time';
 import { describeRule } from '../domain/recurrence';
 import type { CalendarEvent, ConflictInfo, EventDraft, MutationResult, RecurrenceRule, TimeRange, Weekday } from '../domain/types';
 import { validateDraft } from '../domain/validation';
 import { actions, useApp } from '../state/app-store';
-import { Button, Card, Chip, Field, Segmented, Text } from '../ui/components';
+import { Banner, Button, Card, Chip, Field, Segmented, Text } from '../ui/components';
 import { space, useTheme } from '../ui/theme';
 import { ConflictPanel, DateTimeField } from './event-ui';
 import { ask } from '@/ui/dialog';
@@ -60,6 +60,10 @@ export function EventForm({ initial, existing, onSaved, submitLabel = 'Save' }: 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key]);
 
+  // A start in the past is allowed (e.g. logging something already done), but never silently.
+  const [openedAt] = useState(() => Date.now());
+  const startsInPast = (at: number) => Date.parse(d.startAt) < at - 60_000 && (!existing || d.startAt !== existing.startAt);
+
   const rule = d.recurrence ?? null;
   const freq = rule?.freq ?? 'none';
   const setRule = (patch: Partial<RecurrenceRule> | null) => set({ recurrence: patch === null ? null : { ...(rule ?? { freq: 'weekly', interval: 1 }), ...patch } as RecurrenceRule });
@@ -69,6 +73,14 @@ export function EventForm({ initial, existing, onSaved, submitLabel = 'Save' }: 
     const v = validateDraft(d);
     setErrors(v);
     if (Object.keys(v).length) return;
+    if (startsInPast(Date.now())) {
+      const ok = await new Promise<boolean>((resolve) =>
+        ask('This time has already passed', `${formatRange(d.startAt, d.endAt, zone)} is in the past. Save it anyway?`, [
+          { text: 'Change time', style: 'cancel', onPress: () => resolve(false) },
+          { text: 'Save anyway', onPress: () => resolve(true) },
+        ]));
+      if (!ok) return;
+    }
     setSaving(true);
     try {
       let scope: 'occurrence' | 'series' = 'occurrence';
@@ -108,6 +120,10 @@ export function EventForm({ initial, existing, onSaved, submitLabel = 'Save' }: 
         <DateTimeField label="Ends" value={d.endAt} zone={zone} onChange={(endAt) => set({ endAt })} error={errors.endAt} />
         <Text variant="caption" muted>{durationText ? `${durationText} · ` : ''}{zone}</Text>
       </Card>
+
+      {startsInPast(openedAt) ? (
+        <Banner tone="warning" title="This time has already passed" message="Change the start, or save it only if you are logging something you already did." />
+      ) : null}
 
       {conflict ? (
         <ConflictPanel conflicts={conflict.conflicts} suggestions={conflict.suggestions} zone={zone} message={conflict.message}

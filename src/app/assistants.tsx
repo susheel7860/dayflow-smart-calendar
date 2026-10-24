@@ -2,8 +2,9 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import * as Device from 'expo-device';
 import { Linking, Platform, View } from 'react-native';
 
-import { siriAvailable } from '@/services/assistant-intents';
-import { Banner, Button, Card, Screen, Text, type IconName } from '@/ui/components';
+import { assistantNames, siriAvailable } from '@/services/assistant-intents';
+import { actions, useApp } from '@/state/app-store';
+import { Banner, Button, Card, Screen, Text, ToggleRow, type IconName } from '@/ui/components';
 import { radius, space, useTheme } from '@/ui/theme';
 
 const EXAMPLE = 'Schedule lunch tomorrow at 1 PM';
@@ -12,10 +13,18 @@ const EXAMPLE_LINK = `dayflow://voice?text=${encodeURIComponent(EXAMPLE)}`;
 /** How to reach DayFlow from the phone's own assistant. Content depends on the platform and maker. */
 export default function Assistants() {
   const samsung = Platform.OS === 'android' && /samsung/i.test(Device.manufacturer ?? '');
+  const access = useApp((s) => s.prefs!.assistantAccess);
   return (
     <Screen edges={['bottom']}>
+      <Card style={{ gap: space.xs }}>
+        <ToggleRow title="Allow assistants & other apps" value={access === 'allowed'}
+          subtitle={access === 'ask'
+            ? `Off for now. DayFlow will ask the first time ${assistantNames()} send a request.`
+            : `${assistantNames()} can fill in requests for you to confirm.`}
+          onChange={(on) => void actions.updatePrefs({ assistantAccess: on ? 'allowed' : 'blocked' })} />
+      </Card>
       <Banner tone="info" icon="shield-checkmark" title="You stay in control"
-        message="Assistants and links can only open DayFlow and fill in a request. Nothing is added, moved or deleted until you tap Confirm." />
+        message="Assistants and links can only open DayFlow and fill in a request. Nothing is added, moved or deleted until you tap Confirm. Opening a screen (Today, Calendar, Add event) needs no permission." />
 
       {Platform.OS === 'ios' ? (
         <Section icon="mic-circle" title="Siri" subtitle={siriAvailable ? 'Works out of the box. Just say:' : 'Needs iOS 16.4 or later.'}>

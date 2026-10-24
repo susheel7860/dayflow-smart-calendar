@@ -87,6 +87,8 @@ export interface UserPreferences {
   checkDeviceCalendars: boolean;
   /** Require fingerprint / face / device PIN to open the app. */
   appLock: boolean;
+  /** May assistants (Siri, Bixby, Gemini…) and other apps pre-fill requests? 'ask' = ask on the first one. */
+  assistantAccess: 'ask' | 'allowed' | 'blocked';
   locale: 'en' | 'hi';
 }
 
@@ -101,6 +103,7 @@ export const DEFAULT_PREFERENCES: UserPreferences = {
   notificationsEnabled: true,
   checkDeviceCalendars: false,
   appLock: false,
+  assistantAccess: 'ask',
   locale: 'en',
 };
 

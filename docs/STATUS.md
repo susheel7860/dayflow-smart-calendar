@@ -11,7 +11,8 @@
 | Voice | Real speech recognition (expo-speech-recognition), typed fallback, create, move, complete, cancel and query; clarification questions; ambiguity picker; destructive confirmation |
 | Sheets | On-device Google Sign-In (`drive.file`), spreadsheet creation, durable outbox, idempotent upsert, backoff, retry, crash recovery, reauth pause, disconnect and reconnect |
 | Reminders | Local notifications, default reminders, reschedule and cancel on change, permission handling, rolling window |
-| Assistants | Siri & Shortcuts (iOS, expo-app-intents), Android app shortcuts, safe `dayflow://` links for Gemini/Bixby/automation apps, in-app guide per platform |
+| Assistants | Siri & Shortcuts (iOS, expo-app-intents), Android app shortcuts, safe `dayflow://` links for Gemini/Bixby/automation apps, in-app guide per platform; **asks the user's permission** (Allow / Only this time / Don't allow) before the first outside request is used, also offered in onboarding and Settings |
+| Past times | Creating or moving an event to a time that has passed shows a warning and asks before saving; repeating events start at the next upcoming occurrence |
 | Security | Optional app lock (fingerprint / face / PIN, re-lock after 30 s, hidden in app switcher); outside links limited to four screens; outside text cleaned and always confirmed |
 | Account & privacy | Supabase email sign-in, per-account local database, JSON export, sign-out (keep or wipe), account deletion (Edge Function) |
 | Design | Light/dark tokens, accessible labels and roles, font scaling (capped at 1.8×), 44–48 pt touch targets, empty and error states |
@@ -22,15 +23,16 @@
 | --- | --- |
 | `npx eslint . --max-warnings 0` | Pass |
 | `npx tsc --noEmit` (strict) | Pass |
-| Unit tests (date parsing, DST, midnight, conflicts, recurrence, statuses, completion maths, voice parser, reminders, outside-link and text sanitizing) | 49/49 |
+| Unit tests (date parsing, DST, midnight, conflicts, recurrence, statuses, completion maths, voice parser, reminders, outside-link and text sanitizing, repeating events never start in the past) | 52/52 |
 | Local database tests (real SQLite schema: conflicts, 10-way concurrency, triggers, series edits, idempotent completion, outbox, crash recovery, backoff, expired credentials, recurring rows) | 21/21 |
-| UI flow tests (create; overlap rejection and suggestion; reschedule; complete; voice with mocked speech; AM/PM clarification; ambiguous target; Sheets connect, disconnect and reconnect; failed-sync recovery; expired access; assistant pre-fill needs confirmation; app lock cancel/unlock/no-loop/re-lock/enable rules; one-tap complete; week strip; Siri routing) | 22/22 |
+| UI flow tests (create; overlap rejection and suggestion; reschedule; complete; voice with mocked speech; AM/PM clarification; ambiguous target; Sheets connect, disconnect and reconnect; failed-sync recovery; expired access; assistant pre-fill needs confirmation; app lock cancel/unlock/no-loop/re-lock/enable rules; one-tap complete; week strip; Siri routing; assistant permission allow / once / deny; past-time warning) | 27/27 |
 | Optional cloud module on PostgreSQL 16 (RLS, concurrency, exclusion constraint, outbox) | 30/30 |
 | `expo export` Android and iOS bundles | Pass |
 | `expo-doctor` | 20/20 |
 | `expo prebuild` (Android) with permission audit | Pass |
 | Android release APK on emulator (Android 15, x86_64): onboarding, notification permission, Today, native tabs, Calendar | Pass |
 | Emulator: `dayflow://voice?text=…` pre-fills review and saves only on Confirm; blocked links (`event/edit`, `settings`) land on Today; Back from a linked screen returns to Today; link before onboarding shows onboarding; 3 app shortcuts registered | Pass |
+| Emulator: outside request shows the permission prompt first; Allow is remembered (next request goes straight to review); past start shows a warning banner and a "Save anyway?" dialog | Pass |
 | Emulator: App lock on with PIN, re-locks after 35 s in background, stays locked after cancel without re-prompting, unlocks with PIN; one-tap complete; week strip opens the day | Pass |
 | Browser preview walkthrough (headless Chrome: onboarding, add event, overlap rejection and suggested slot, voice command, all tabs) | Pass |
 

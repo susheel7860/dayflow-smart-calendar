@@ -72,6 +72,7 @@ docs/             Architecture, API, setup, deployment, security & privacy, stat
 - [Architecture](docs/ARCHITECTURE.md): how conflict prevention, recurrence, completion and sync work, with [diagrams](docs/architecture.drawio) (draw.io, also as PNG)
 - [API & contracts](docs/API.md): repository operations, error codes, spreadsheet format
 - [Setup](docs/SETUP.md): environment, Supabase, Google Cloud, development builds
+- [iOS development guide](docs/IOS_DEVELOPMENT.md): for the Mac developer building and shipping the iPhone app
 - [Deployment](docs/DEPLOYMENT.md): EAS builds, Google Play release checklist, Data safety answers
 - [Security & privacy](docs/SECURITY_PRIVACY.md), plus a [privacy policy template](docs/PRIVACY_POLICY_TEMPLATE.md)
 - [Status](docs/STATUS.md): what is done, what is tested, known limitations, and what needs credentials

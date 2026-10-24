@@ -11,28 +11,50 @@ import { applyPatch, parseCommand, type ParsedCommand, type ParsedFields, type T
 import { buildDraft, matchTargets, rescheduleTimes } from '@/domain/voice/resolver';
 import { EventForm } from '@/features/event-form';
 import { ConflictPanel, EventCard } from '@/features/event-ui';
+import { assistantNames } from '@/services/assistant-intents';
 import { useSpeech } from '@/services/speech';
 import { actions, useApp } from '@/state/app-store';
 import { Banner, Button, Card, Chip, Field, Screen, Text } from '@/ui/components';
+import { ask } from '@/ui/dialog';
 import { radius, space, useTheme } from '@/ui/theme';
 
 export default function VoiceAssistant() {
   const { c } = useTheme();
   const prefs = useApp((s) => s.prefs)!;
-  // Text from Siri, an app shortcut or a dayflow:// link. It only pre-fills this screen;
-  // every action below still needs the user's confirmation.
+  // Text from Siri, Bixby, Gemini routines or another app (dayflow:// link). It is used only with
+  // the user's permission, only pre-fills this screen, and every action still needs Confirm.
   const incoming = sanitizeAssistantText(useLocalSearchParams<{ text?: string }>().text);
+  const access = prefs.assistantAccess;
   const parse = (t: string) => parseCommand(t, { now: new Date().toISOString(), zone: prefs.timeZone });
-  const [typed, setTyped] = useState(incoming ?? '');
-  const [cmd, setCmd] = useState<ParsedCommand | null>(() => (incoming ? parse(incoming) : null));
+  const [typed, setTyped] = useState(incoming && access === 'allowed' ? incoming : '');
+  const [cmd, setCmd] = useState<ParsedCommand | null>(() => (incoming && access === 'allowed' ? parse(incoming) : null));
+  /** A request waiting for the user's permission. */
+  const [pending, setPending] = useState<string | null>(incoming && access === 'ask' ? incoming : null);
+  const [blocked, setBlocked] = useState(!!incoming && access === 'blocked');
   const [handled, setHandled] = useState(incoming);
+  const accept = (t: string) => {
+    setPending(null);
+    setBlocked(false);
+    setTyped(t);
+    setCmd(parse(t));
+  };
   if (incoming !== handled) {
     // A new request arrived while this screen was already open.
     setHandled(incoming);
     if (incoming) {
-      setTyped(incoming);
-      setCmd(parse(incoming));
+      if (access === 'allowed') accept(incoming);
+      else if (access === 'ask') setPending(incoming);
+      else setBlocked(true);
     }
+  }
+
+  async function decide(choice: 'always' | 'once' | 'never') {
+    const t = pending;
+    if (choice !== 'once') await actions.updatePrefs({ assistantAccess: choice === 'always' ? 'allowed' : 'blocked' });
+    if (choice === 'never' || !t) {
+      setPending(null);
+      setBlocked(true);
+    } else accept(t);
   }
 
   const interpret = (text: string) => {
@@ -60,6 +82,11 @@ export default function VoiceAssistant() {
       </View>
 
       {speech.error ? <Banner tone="warning" title={speech.error} /> : null}
+      {pending ? <PermissionRequest text={pending} onDecide={decide} /> : null}
+      {blocked ? (
+        <Banner tone="warning" title="A request from another app was blocked" message="You chose not to let assistants and other apps send requests."
+          action={{ label: 'Change', onPress: () => router.push('/assistants') }} />
+      ) : null}
       {incoming && cmd && typed === incoming ? (
         <Banner tone="info" title="Request from outside DayFlow" message="Review it below. Nothing changes until you confirm." />
       ) : null}
@@ -83,6 +110,29 @@ export default function VoiceAssistant() {
         Speech is converted to text by your phone’s speech service (on-device when supported). Audio is not saved by DayFlow.
       </Text>
     </Screen>
+  );
+}
+
+/** Asks once whether assistants (Siri, Bixby, Gemini…) and other apps may pre-fill requests. */
+function PermissionRequest({ text, onDecide }: { text: string; onDecide: (c: 'always' | 'once' | 'never') => void }) {
+  const { c } = useTheme();
+  return (
+    <Card style={{ gap: space.md, borderColor: c.accent }}>
+      <View style={{ flexDirection: 'row', gap: space.sm, alignItems: 'center' }}>
+        <Ionicons name="shield-checkmark" size={22} color={c.accent} />
+        <Text variant="title3" accessibilityRole="header" style={{ flex: 1 }}>Allow requests from assistants?</Text>
+      </View>
+      <Text variant="footnote" muted>
+        A request came from outside DayFlow, for example from {assistantNames().replace(/ and /, ' or ')}. If you allow requests like this, they only fill in details for you to review. Nothing is saved, moved or deleted without your tap.
+      </Text>
+      <View style={{ backgroundColor: c.surfaceAlt, borderRadius: radius.md, padding: space.md }}>
+        <Text variant="callout" selectable>“{text}”</Text>
+      </View>
+      <Button title="Allow" icon="checkmark" onPress={() => onDecide('always')} testID="assistant-allow" />
+      <Button kind="secondary" title="Only this time" onPress={() => onDecide('once')} testID="assistant-once" />
+      <Button kind="ghost" title="Don’t allow" onPress={() => onDecide('never')} testID="assistant-deny" />
+      <Text variant="caption" muted>You can change this any time in Settings → Assistants & shortcuts.</Text>
+    </Card>
   );
 }
 
@@ -205,6 +255,15 @@ function TargetAction({ cmd, onDone, questions }: { cmd: TargetCmd; onDone: () =
 
   async function confirm(slot?: TimeRange) {
     if (!chosen) return;
+    const target = cmd.intent === 'reschedule' ? slot ?? (plan ? { start: plan.startAt, end: plan.endAt } : null) : null;
+    if (target && Date.parse(target.start) < Date.now() - 60_000) {
+      const ok = await new Promise<boolean>((resolve) =>
+        ask('This time has already passed', `${formatRange(target.start, target.end, zone)} is in the past. Move it there anyway?`, [
+          { text: 'Cancel', style: 'cancel', onPress: () => resolve(false) },
+          { text: 'Move anyway', onPress: () => resolve(true) },
+        ]));
+      if (!ok) return;
+    }
     setBusy(true);
     setConflict(null);
     try {

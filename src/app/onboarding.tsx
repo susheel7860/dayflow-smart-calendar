@@ -4,6 +4,7 @@ import { View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 
 import { isValidTimeZone } from '@/domain/time';
+import { assistantNames } from '@/services/assistant-intents';
 import { calendarPermission } from '@/services/device-calendar';
 import { notificationPermission } from '@/services/notifications';
 import { actions, useApp } from '@/state/app-store';
@@ -24,6 +25,7 @@ export default function Onboarding() {
   const [zone, setZone] = useState(deviceZone);
   const [notify, setNotify] = useState(true);
   const [deviceCal, setDeviceCal] = useState(false);
+  const [assistants, setAssistants] = useState(false);
   const [note, setNote] = useState<string | null>(null);
 
   async function finish() {
@@ -31,7 +33,7 @@ export default function Onboarding() {
     // Permissions are requested here only because the user just switched these features on.
     const notifStatus = notify ? await notificationPermission(true) : 'denied';
     const calOk = deviceCal ? await calendarPermission(true) : false;
-    await actions.updatePrefs({ timeZone: zone, notificationsEnabled: notify && notifStatus === 'granted', checkDeviceCalendars: calOk });
+    await actions.updatePrefs({ timeZone: zone, notificationsEnabled: notify && notifStatus === 'granted', checkDeviceCalendars: calOk, assistantAccess: assistants ? 'allowed' : 'ask' });
     await useApp.getState().services!.settings.setOnboarded();
     await useApp.getState().reloadMeta();
   }
@@ -61,6 +63,7 @@ export default function Onboarding() {
             <Field label="Time zone" value={zone} onChangeText={setZone} autoCapitalize="none" hint={`Detected: ${deviceZone}`} />
             <ToggleRow title="Event reminders" subtitle="We’ll ask for notification permission" value={notify} onChange={setNotify} />
             <ToggleRow title="Avoid clashes with phone calendars" subtitle="Reads busy times from Google/Outlook/iCloud calendars on this phone. Nothing is uploaded." value={deviceCal} onChange={setDeviceCal} />
+            <ToggleRow title="Allow voice assistants" subtitle={`${assistantNames()} can fill in requests for you to confirm. If off, DayFlow asks the first time.`} value={assistants} onChange={setAssistants} />
           </Card>
           {note ? <Banner tone="warning" title={note} /> : null}
           <Text variant="footnote" muted>You can change all of this later in Settings.</Text>

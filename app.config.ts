@@ -18,6 +18,8 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   userInterfaceStyle: 'automatic',
   ios: {
     bundleIdentifier: APP_ID,
+    // Signing team for local device builds (Xcode → Settings → Accounts). EAS Build manages its own.
+    ...(process.env.APPLE_TEAM_ID ? { appleTeamId: process.env.APPLE_TEAM_ID } : {}),
     supportsTablet: false,
     infoPlist: {
       ITSAppUsesNonExemptEncryption: false,

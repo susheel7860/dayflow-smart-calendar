@@ -26,7 +26,7 @@ git clone https://github.com/susheel7860/dayflow-smart-calendar.git
 cd dayflow-smart-calendar
 nvm use                 # Node 22
 npm install
-npm test                # 104 tests should pass before you change anything
+npm test                # 108 tests should pass before you change anything
 npx tsc --noEmit && npx eslint .
 ```
 
@@ -135,6 +135,7 @@ npx eas-cli@latest submit --platform ios --latest        # uploads to App Store 
 - **App Privacy labels:**
   - Collected: email address, used for the account only, linked to the user, not for tracking.
   - Not collected: calendar contents and voice (they stay on the device; speech uses Apple's recognizer, and audio is not stored by DayFlow).
+  - Diagnostics → Crash data and Performance data: collected only if `EXPO_PUBLIC_SENTRY_DSN` is set, **not linked** to the user, not used for tracking, purpose App Functionality.
   - No tracking, no analytics.
 - **Review notes:**
   - Account deletion is in the app (Settings → Delete account), as Apple requires.

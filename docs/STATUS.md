@@ -23,7 +23,7 @@
 | --- | --- |
 | `npx eslint . --max-warnings 0` | Pass |
 | `npx tsc --noEmit` (strict) | Pass |
-| Unit tests (date parsing, DST, midnight, conflicts, recurrence, statuses, completion maths, voice parser, reminders, outside-link and text sanitizing, repeating events never start in the past) | 52/52 |
+| Unit tests (date parsing, DST, midnight, conflicts, recurrence, statuses, completion maths, voice parser, reminders, outside-link and text sanitizing, repeating events never start in the past, crash-report scrubbing and opt-out) | 56/56 |
 | Local database tests (real SQLite schema: conflicts, 10-way concurrency, triggers, series edits, idempotent completion, outbox, crash recovery, backoff, expired credentials, recurring rows) | 21/21 |
 | UI flow tests (create; overlap rejection and suggestion; reschedule; complete; voice with mocked speech; AM/PM clarification; ambiguous target; Sheets connect, disconnect and reconnect; failed-sync recovery; expired access; assistant pre-fill needs confirmation; app lock cancel/unlock/no-loop/re-lock/enable rules; one-tap complete; week strip; Siri routing; assistant permission allow / once / deny; past-time warning; speech starts online when the offline language pack is missing) | 31/31 |
 | Optional cloud module on PostgreSQL 16 (RLS, concurrency, exclusion constraint, outbox) | 30/30 |
@@ -33,6 +33,7 @@
 | Android release APK on emulator (Android 15, x86_64): onboarding, notification permission, Today, native tabs, Calendar | Pass |
 | Emulator: `dayflow://voice?text=…` pre-fills review and saves only on Confirm; blocked links (`event/edit`, `settings`) land on Today; Back from a linked screen returns to Today; link before onboarding shows onboarding; 3 app shortcuts registered | Pass |
 | Emulator: outside request shows the permission prompt first; Allow is remembered (next request goes straight to review); past start shows a warning banner and a "Save anyway?" dialog | Pass |
+| Emulator: release APK with the Sentry SDK and no DSN starts normally; crash reporting stays off and its Settings switch is hidden | Pass |
 | Emulator: microphone starts listening when the phone's offline English pack is not downloaded (previously failed with "language not supported", Android error 13); stopping with silence shows "I didn't hear anything" | Pass |
 | Emulator: App lock on with PIN, re-locks after 35 s in background, stays locked after cancel without re-prompting, unlocks with PIN; one-tap complete; week strip opens the day | Pass |
 | Browser preview walkthrough (headless Chrome: onboarding, add event, overlap rejection and suggested slot, voice command, all tabs) | Pass |
@@ -41,6 +42,7 @@
 
 - **Siri (iOS).** The Swift intents in `app-intents/` and `expo-app-intents` (alpha) have not been compiled or run, because iOS cannot be built on Linux. Build with `eas build --platform ios` and test "Add an event in DayFlow" before release.
 - **A real phone, and iOS.** The release APK was launched on an Android emulator only. iOS cannot be built on Linux (needs macOS + Xcode, or `eas build --platform ios`). Speech, reminders firing and Google Sign-In still need a manual smoke test on real devices.
+- **Sentry crash reports with a real DSN.** Scrubbing is unit-tested; send one test crash from a preview build and check the report before release (SETUP.md).
 - **Live Google and Supabase.** No credentials were available. Sheets is tested against a faithful fake of the REST endpoints it uses.
 - **Performance baselines** (cold start, calendar scroll FPS) have not been measured. Measure them on a mid-range Android device before release.
 

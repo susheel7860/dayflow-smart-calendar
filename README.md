@@ -74,5 +74,6 @@ docs/             Architecture, API, setup, deployment, security & privacy, stat
 - [Setup](docs/SETUP.md): environment, Supabase, Google Cloud, development builds
 - [iOS development guide](docs/IOS_DEVELOPMENT.md): for the Mac developer building and shipping the iPhone app
 - [Deployment](docs/DEPLOYMENT.md): EAS builds, Google Play release checklist, Data safety answers
-- [Security & privacy](docs/SECURITY_PRIVACY.md), plus a [privacy policy template](docs/PRIVACY_POLICY_TEMPLATE.md)
+- [Google Play listing and Console answers](docs/PLAY_STORE.md)
+- [Security & privacy](docs/SECURITY_PRIVACY.md), plus the public [privacy policy and account deletion pages](site/)
 - [Status](docs/STATUS.md): what is done, what is tested, known limitations, and what needs credentials

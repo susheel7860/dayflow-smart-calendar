@@ -11,17 +11,19 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { authConfigured } from '@/config';
 import { AppLockGate } from '@/features/app-lock-gate';
 import { useAssistantIntents } from '@/services/assistant-intents';
+import { initCrashReports, wrapRoot } from '@/services/crash-reports';
 import { LOCAL_DEV_USER, supabase, userFromSession } from '@/services/auth';
 import { actions, useApp } from '@/state/app-store';
 import { Loading } from '@/ui/components';
 import { useTheme } from '@/ui/theme';
 
+initCrashReports();
 SplashScreen.preventAutoHideAsync().catch(() => undefined);
 
 // Screens opened from a link, shortcut or Siri get Today underneath, so Back stays in the app.
 export const unstable_settings = { anchor: '(tabs)' };
 
-export default function RootLayout() {
+function RootLayout() {
   const [booted, setBooted] = useState(false);
   const signedIn = useApp((s) => !!s.services);
   const onboarded = useApp((s) => s.onboarded);
@@ -106,6 +108,8 @@ export default function RootLayout() {
     </GestureHandlerRootView>
   );
 }
+
+export default wrapRoot(RootLayout);
 
 /** Siri / Shortcuts requests (iOS). Mounted only once the user can see their calendar. */
 function AssistantBridge() {

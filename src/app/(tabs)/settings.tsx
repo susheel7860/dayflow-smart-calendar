@@ -7,6 +7,7 @@ import { authConfigured, config } from '@/config';
 import { isValidTimeZone } from '@/domain/time';
 import { deleteAccount, signOut } from '@/services/auth';
 import { authenticate, canUseAppLock } from '@/services/app-lock';
+import { crashReportsConfigured, crashReportsEnabled, setCrashReports } from '@/services/crash-reports';
 import { calendarPermission } from '@/services/device-calendar';
 import { disconnectGoogle } from '@/services/google';
 import { shareExport } from '@/services/export';
@@ -25,6 +26,7 @@ export default function Settings() {
   const user = useApp((s) => s.user);
   const [zone, setZone] = useState(prefs.timeZone);
   const [hours, setHours] = useState({ start: prefs.dayStart, end: prefs.dayEnd });
+  const [crashOn, setCrashOn] = useState(crashReportsEnabled);
   const [error, setError] = useState<string | null>(null);
 
   async function save(patch: Parameters<typeof actions.updatePrefs>[0]) {
@@ -146,6 +148,9 @@ export default function Settings() {
       <Card style={{ gap: space.xs }}>
         <Text variant="callout" style={{ fontWeight: '600' }}>Your data</Text>
         <Text variant="footnote" muted>Your calendar is stored only on this phone. {authConfigured ? `Signed in as ${user?.email ?? 'unknown'} — the server keeps only your sign-in email.` : 'Development mode: no account.'}</Text>
+        {crashReportsConfigured ? (
+          <ToggleRow title="Send crash reports" subtitle="Error details and phone model only, never your events." value={crashOn} onChange={(on) => { setCrashOn(on); setCrashReports(on).catch(() => undefined); }} />
+        ) : null}
         <ListRow icon="download-outline" title="Export my data (JSON)" onPress={() => shareExport(useApp.getState().services!.db).catch(() => ask('Export failed'))} />
         {config.privacyPolicyUrl ? <ListRow icon="document-text-outline" title="Privacy policy" onPress={() => Linking.openURL(config.privacyPolicyUrl)} /> : null}
         {authConfigured ? (

@@ -86,6 +86,16 @@ APKs built on this machine with `./run-ui.sh apk` are signed with the shared Rea
 
 Then, in the app: **Settings → Google Sheets → Connect Google**. DayFlow creates a "DayFlow – Completed activities" spreadsheet in the user's Drive.
 
+### Crash reports (Sentry, optional)
+
+1. Create a free account at sentry.io, then a **React Native** project.
+2. Project settings → **Security & Privacy**: turn on *Prevent storing of IP addresses* and *Data scrubber*. Set data retention to 90 days or less.
+3. Project settings → Client keys: copy the **DSN** into `EXPO_PUBLIC_SENTRY_DSN`. It is a public ingest address, not a secret.
+4. For readable stack traces in EAS builds, set `SENTRY_ORG`, `SENTRY_PROJECT` and `SENTRY_AUTH_TOKEN` as EAS environment variables. `SENTRY_AUTH_TOKEN` **is a secret**: use *secret* visibility and never put it in `.env` or commit it. Without the token, builds still work; stack traces just show minified code.
+5. Check it once: install a preview build, make it crash (a temporary button that throws), and look at the report in Sentry. Confirm it has no event titles, voice text or email.
+
+Without a DSN, crash reporting is completely off and the Settings switch is hidden.
+
 ## 5. EAS environment variables
 
 For cloud builds, store the same values as EAS environment variables (`eas env:create`) for `development`, `preview` and `production`, plus `APP_BUNDLE_ID` and `EAS_PROJECT_ID`.

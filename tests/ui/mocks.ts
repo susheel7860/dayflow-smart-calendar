@@ -62,6 +62,8 @@ jest.mock('expo-calendar', () => ({
   EntityTypes: { EVENT: 'event' },
 }));
 
+jest.mock('@sentry/react-native', () => ({ init: () => undefined, close: async () => true, wrap: (c: unknown) => c }));
+
 jest.mock('expo-speech-recognition', () => {
   const { speechListeners: l, speech: sp } = require('./mocks');
   const emit = (name: string, e: any) => (l[name] ?? []).forEach((f: any) => f(e));

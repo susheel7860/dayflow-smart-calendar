@@ -11,6 +11,8 @@
 | Spreadsheet rows | User's own Google Drive | User |
 | Voice audio | Not stored (`persist: false`); OS speech service processes it (on-device when supported) | Apple or Google speech service when not on-device |
 | Phone calendar busy times | Read on demand, kept in memory only | App only |
+| Crash reports (only if `EXPO_PUBLIC_SENTRY_DSN` is set; user can turn off) | Sentry, deleted within 90 days | You as project owner |
+| Crash-report choice | Device keystore (`crash_reports`), device-wide | App only |
 
 ## Controls
 
@@ -35,6 +37,7 @@
   - Nothing is created, moved, completed or cancelled without the user tapping Confirm. Siri requests wait in the native queue until the user is signed in and unlocked; only the newest one is acted on.
 - **App lock (optional).** Settings → App lock asks for fingerprint, face or the phone's PIN on open and after 30 seconds in the background, and hides content in the app switcher. Turning it on or off requires authenticating. It needs a phone screen lock; if that is later removed, the app opens (there is nothing stronger to check against).
 - **Destructive actions confirmed.** Delete, cancel by voice, sign-out with data removal, and account deletion all ask first. Ambiguous voice targets require the user to pick one.
+- **Crash reports without content.** `src/services/crash-reports.ts` sends no user id, screenshots, view hierarchy, request bodies or extras. It drops console, touch and navigation breadcrumbs (they can contain event titles or voice text), keeps only the host of network requests, and blanks dates and times in error messages. Native crashes are not filtered by this JS code; they contain stack traces and device details. Turn on *Prevent storing of IP addresses* in the Sentry project.
 - **Privacy-aware logging.** No analytics. Edge Function logs contain only user IDs and event names, never content.
 - **Account separation.** Each account gets its own database file, so a shared phone doesn't mix data.
 - **Data rights.** Export everything as JSON (Settings → Export my data). Account deletion revokes Google access, deletes the server account and wipes local data.

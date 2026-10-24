@@ -68,6 +68,12 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     // Siri & Shortcuts (Swift in app-intents/). iOS only; Android uses app shortcuts below.
     'expo-app-intents',
     './plugins/with-android-shortcuts',
+    // Crash reports. Source maps upload only when SENTRY_AUTH_TOKEN is set (EAS secret).
+    ['@sentry/react-native', {
+      organization: process.env.SENTRY_ORG,
+      project: process.env.SENTRY_PROJECT,
+      disableAutoUpload: !process.env.SENTRY_AUTH_TOKEN,
+    }],
     GOOGLE_IOS_URL_SCHEME
       ? ['@react-native-google-signin/google-signin', { iosUrlScheme: GOOGLE_IOS_URL_SCHEME }]
       : '@react-native-google-signin/google-signin',

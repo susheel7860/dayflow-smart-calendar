@@ -23,8 +23,8 @@ The first Play upload must be done manually in Play Console. After that, `eas su
 
 - [ ] **Application ID:** set `APP_BUNDLE_ID` before the first upload. It can never change afterwards.
 - [ ] **App signing:** let Play manage the key, then add the Play signing SHA-1 to the Android OAuth client (see SETUP §4).
-- [ ] **Privacy policy:** host `docs/PRIVACY_POLICY_TEMPLATE.md` (edited) at a public URL; set it in the listing and in `EXPO_PUBLIC_PRIVACY_POLICY_URL`.
-- [ ] **Account deletion:** in-app at Settings → Delete account. Play also requires a **web link** where users can request deletion; a simple page or form that triggers `delete-account` for the user is enough.
+- [ ] **Privacy policy and deletion page:** fill in the placeholders in [site/](../site/) and host it (see [site/README.md](../site/README.md)). Put the privacy URL in the listing and in `EXPO_PUBLIC_PRIVACY_POLICY_URL`.
+- [ ] **Account deletion:** in-app at Settings → Delete account. Play also requires a **web link**: the hosted `site/delete-account.html`.
 - [ ] **App access:** give reviewers a test account (email/password) with a confirmed email.
 - [ ] **Content rating** questionnaire: productivity app, no user-generated public content.
 - [ ] **Target audience:** 13+ (not designed for children).
@@ -32,25 +32,14 @@ The first Play upload must be done manually in Play Console. After that, `eas su
   - `RECORD_AUDIO`: voice commands, only while the user taps the mic.
   - `READ_CALENDAR`: optional clash checking.
   - `POST_NOTIFICATIONS`: reminders.
+  - `USE_BIOMETRIC`: optional app lock.
   - No exact-alarm permission; reminders are best-effort.
-- [ ] **Store listing:** screenshots (phone), 512×512 icon (`assets/images/icon.png` scaled), feature graphic 1024×500.
+- [ ] **Store listing and App content forms:** texts and answers in [PLAY_STORE.md](PLAY_STORE.md).
 - [ ] **Release:** Internal testing, then Closed testing. New personal developer accounts must run a closed test with at least 12 testers for 14 days before production. Then Production.
 
-## Data safety form (suggested answers for this architecture)
+## Data safety form
 
-Verify these against your final build and any SDKs you add.
-
-| Question | Answer |
-| --- | --- |
-| Does your app collect or share user data? | **Yes** (email for account) |
-| Personal info → Email address | Collected; **not shared**; required; purpose: Account management |
-| Calendar events | **Not collected.** Stored only on the device, never sent to the developer |
-| Audio (voice) | **Not collected by the developer.** Processed by the OS speech service (on-device when supported) and not stored by DayFlow |
-| App activity / analytics | Not collected (no analytics SDK) |
-| Data encrypted in transit | Yes (HTTPS to Supabase and Google) |
-| Users can request data deletion | Yes (in-app and web link) |
-
-Data sent to Google Sheets goes from the user's device to **the user's own Google account**, at the user's request. It is not collected by the developer.
+See [PLAY_STORE.md §3](PLAY_STORE.md#3-data-safety). Re-check it whenever you add an SDK.
 
 ## Server
 

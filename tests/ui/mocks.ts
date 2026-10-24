@@ -8,6 +8,8 @@ import { FakeGoogle } from '../helpers/fake-google';
 
 export const fakeGoogle = new FakeGoogle();
 export const speechListeners: Record<string, ((e: any) => void)[]> = {};
+/** Options passed to each start(); set `installed` / `failOnDevice` to simulate a phone. */
+export const speech = { starts: [] as any[], installed: ['en-US'] as string[], failOnDevice: false };
 export const googleState = { signedIn: false, revoked: false };
 
 jest.mock('expo-crypto', () => ({ randomUUID: () => require('node:crypto').randomUUID() }));
@@ -61,13 +63,23 @@ jest.mock('expo-calendar', () => ({
 }));
 
 jest.mock('expo-speech-recognition', () => {
-  const { speechListeners: l } = require('./mocks');
+  const { speechListeners: l, speech: sp } = require('./mocks');
+  const emit = (name: string, e: any) => (l[name] ?? []).forEach((f: any) => f(e));
   return {
     ExpoSpeechRecognitionModule: {
       requestPermissionsAsync: async () => ({ granted: true }),
       isRecognitionAvailable: () => true,
       supportsOnDeviceRecognition: () => true,
-      start: () => (l.start ?? []).forEach((f: any) => f({})),
+      getSupportedLocales: async () => ({ locales: ['en-US', 'hi-IN'], installedLocales: sp.installed }),
+      start: (opts: any) => {
+        sp.starts.push(opts);
+        if (opts.requiresOnDeviceRecognition && sp.failOnDevice) {
+          emit('error', { error: 'language-not-supported', message: 'not yet downloaded' });
+          emit('end', {});
+          return;
+        }
+        emit('start', {});
+      },
       stop: () => undefined,
       abort: () => undefined,
     },

@@ -4,7 +4,7 @@ import type { ConfigContext, ExpoConfig } from 'expo/config';
  * App configuration. Store identifiers come from the environment so forks can
  * publish under their own IDs (see .env.example and docs/DEPLOYMENT.md).
  */
-const APP_ID = process.env.APP_BUNDLE_ID ?? 'ai.clarityx.dayflow';
+const APP_ID = process.env.APP_BUNDLE_ID ?? 'dev.susheel.dayflow';
 const GOOGLE_IOS_URL_SCHEME = process.env.EXPO_PUBLIC_GOOGLE_IOS_URL_SCHEME; // com.googleusercontent.apps.<id>
 
 export default ({ config }: ConfigContext): ExpoConfig => ({

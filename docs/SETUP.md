@@ -80,6 +80,9 @@ In [Google Cloud Console](https://console.cloud.google.com/):
    - **Android:** package = `APP_BUNDLE_ID`, plus the SHA-1 of every signing key: the debug keystore (`cd android && ./gradlew signingReport` after prebuild), the EAS upload key (`eas credentials`), **and the Google Play App Signing key** (Play Console → Test and release → App integrity). Missing the Play key SHA-1 is the most common cause of `DEVELOPER_ERROR` in production.
    - **iOS** (if shipping iOS): bundle ID = `APP_BUNDLE_ID`. Put its client ID in `EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID` and the reversed client ID (`com.googleusercontent.apps.…`) in `EXPO_PUBLIC_GOOGLE_IOS_URL_SCHEME`.
 4. While the consent screen is in "Testing", add tester accounts. Publish it before public release.
+5. Put the client ID in `.env`, then **rebuild** the app (`./run-ui.sh apk`). `EXPO_PUBLIC_*` values are built into the app, so an APK built without them shows "Not available in this build" on the Google Sheets screen.
+
+APKs built on this machine with `./run-ui.sh apk` are signed with the shared React Native debug key. Its SHA-1 is `5E:8F:16:06:2E:A3:CD:2C:4A:0D:54:78:76:BA:A6:F3:8C:AB:F6:25`. Add it to an Android OAuth client to test Sheets with such an APK. Never use that key for a Play Store build.
 
 Then, in the app: **Settings → Google Sheets → Connect Google**. DayFlow creates a "DayFlow – Completed activities" spreadsheet in the user's Drive.
 

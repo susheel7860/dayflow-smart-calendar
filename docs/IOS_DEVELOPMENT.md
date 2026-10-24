@@ -26,7 +26,7 @@ git clone https://github.com/susheel7860/dayflow-smart-calendar.git
 cd dayflow-smart-calendar
 nvm use                 # Node 22
 npm install
-npm test                # 100 tests should pass before you change anything
+npm test                # 104 tests should pass before you change anything
 npx tsc --noEmit && npx eslint .
 ```
 
@@ -44,7 +44,7 @@ The first build takes several minutes. It generates the `ios/` folder, installs 
 
 1. On the phone: Settings → Privacy & Security → **Developer Mode** → on, then restart.
 2. Find your Team ID: Xcode → Settings → Accounts → your team, or developer.apple.com → Membership.
-3. In `.env`, set your team, and a bundle ID you can sign if `ai.clarityx.dayflow` isn't registered to your team:
+3. In `.env`, set your team, and a bundle ID you can sign if `dev.susheel.dayflow` isn't registered to your team:
    ```bash
    APPLE_TEAM_ID=ABCDE12345
    APP_BUNDLE_ID=com.yourname.dayflow.dev

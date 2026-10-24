@@ -25,7 +25,7 @@
 | `npx tsc --noEmit` (strict) | Pass |
 | Unit tests (date parsing, DST, midnight, conflicts, recurrence, statuses, completion maths, voice parser, reminders, outside-link and text sanitizing, repeating events never start in the past) | 52/52 |
 | Local database tests (real SQLite schema: conflicts, 10-way concurrency, triggers, series edits, idempotent completion, outbox, crash recovery, backoff, expired credentials, recurring rows) | 21/21 |
-| UI flow tests (create; overlap rejection and suggestion; reschedule; complete; voice with mocked speech; AM/PM clarification; ambiguous target; Sheets connect, disconnect and reconnect; failed-sync recovery; expired access; assistant pre-fill needs confirmation; app lock cancel/unlock/no-loop/re-lock/enable rules; one-tap complete; week strip; Siri routing; assistant permission allow / once / deny; past-time warning) | 27/27 |
+| UI flow tests (create; overlap rejection and suggestion; reschedule; complete; voice with mocked speech; AM/PM clarification; ambiguous target; Sheets connect, disconnect and reconnect; failed-sync recovery; expired access; assistant pre-fill needs confirmation; app lock cancel/unlock/no-loop/re-lock/enable rules; one-tap complete; week strip; Siri routing; assistant permission allow / once / deny; past-time warning; speech starts online when the offline language pack is missing) | 31/31 |
 | Optional cloud module on PostgreSQL 16 (RLS, concurrency, exclusion constraint, outbox) | 30/30 |
 | `expo export` Android and iOS bundles | Pass |
 | `expo-doctor` | 20/20 |
@@ -33,6 +33,7 @@
 | Android release APK on emulator (Android 15, x86_64): onboarding, notification permission, Today, native tabs, Calendar | Pass |
 | Emulator: `dayflow://voice?text=…` pre-fills review and saves only on Confirm; blocked links (`event/edit`, `settings`) land on Today; Back from a linked screen returns to Today; link before onboarding shows onboarding; 3 app shortcuts registered | Pass |
 | Emulator: outside request shows the permission prompt first; Allow is remembered (next request goes straight to review); past start shows a warning banner and a "Save anyway?" dialog | Pass |
+| Emulator: microphone starts listening when the phone's offline English pack is not downloaded (previously failed with "language not supported", Android error 13); stopping with silence shows "I didn't hear anything" | Pass |
 | Emulator: App lock on with PIN, re-locks after 35 s in background, stays locked after cancel without re-prompting, unlocks with PIN; one-tap complete; week strip opens the day | Pass |
 | Browser preview walkthrough (headless Chrome: onboarding, add event, overlap rejection and suggested slot, voice command, all tabs) | Pass |
 
@@ -47,7 +48,7 @@
 
 1. Supabase project (URL and anon key) and the deployed `delete-account` function (SETUP §3).
 2. Google Cloud OAuth clients (web, Android with debug, upload and **Play signing** SHA-1s; iOS optional) and a published consent screen (SETUP §4).
-3. `APP_BUNDLE_ID`, chosen permanently before the first Play upload. The default `ai.clarityx.dayflow` is a placeholder.
+3. `APP_BUNDLE_ID`, chosen permanently before the first Play upload. The default is `dev.susheel.dayflow` (Susheel's developer ID); change it before the first upload if the app moves to another owner.
 4. A hosted privacy policy and a web account-deletion page (DEPLOYMENT).
 5. A license for the repository (none is included; that means all rights reserved).
 

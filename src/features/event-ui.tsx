@@ -46,32 +46,48 @@ export function SyncBadge({ job }: { job?: SyncJobRow | null }) {
   );
 }
 
-export function EventCard({ event, categories, zone, onPress, sync, compact }: {
+export function EventCard({ event, categories, zone, onPress, onComplete, sync, compact }: {
   event: CalendarEvent; categories: Category[]; zone: string; onPress?: () => void; sync?: SyncJobRow | null; compact?: boolean;
+  /** Shows a one-tap complete button for events that can still be completed. */
+  onComplete?: () => void;
 }) {
   const { c } = useTheme();
   const cat = categoryOf(categories, event.categoryId);
   const done = event.status === 'completed';
+  const color = cat?.color ?? c.accent;
+  const start = toZoned(event.startAt, zone);
+  const completable = !!onComplete && (event.status === 'planned' || event.status === 'in_progress' || event.status === 'missed');
   return (
     <Pressable onPress={onPress} accessibilityRole="button"
       accessibilityLabel={`${event.title}, ${formatRange(event.startAt, event.endAt, zone)}, ${STATUS_LABEL[event.status]}${cat ? `, ${cat.name}` : ''}`}
-      style={({ pressed }) => ({ flexDirection: 'row', gap: space.md, backgroundColor: c.surface, borderRadius: radius.md, borderWidth: 1, borderColor: c.border, padding: space.md, opacity: pressed ? 0.8 : event.status === 'cancelled' ? 0.55 : 1 })}>
-      <View style={{ width: 4, borderRadius: 2, backgroundColor: cat?.color ?? c.border }} />
+      style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: space.md, backgroundColor: c.surface, borderRadius: radius.lg, borderWidth: 1, borderColor: c.border, paddingVertical: space.md, paddingLeft: space.md, paddingRight: completable ? space.sm : space.md, opacity: pressed ? 0.8 : event.status === 'cancelled' ? 0.55 : 1 })}>
+      <View style={{ width: 54, alignItems: 'flex-start' }}>
+        <Text variant="callout" numberOfLines={1} style={{ fontWeight: '700', fontVariant: ['tabular-nums'] }}>{start.toFormat('h:mm')}</Text>
+        <Text variant="caption" muted>{start.toFormat('a')}</Text>
+      </View>
+      <View style={{ width: 4, alignSelf: 'stretch', borderRadius: 2, backgroundColor: done ? c.success : color, opacity: event.status === 'planned' || event.status === 'in_progress' ? 1 : 0.5 }} />
       <View style={{ flex: 1, gap: 2 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
           <Text variant="callout" numberOfLines={1} style={{ flex: 1, fontWeight: '600', textDecorationLine: done || event.status === 'cancelled' ? 'line-through' : 'none' }}>{event.title}</Text>
           {event.priority === 'high' ? <Ionicons name="flag" size={14} color={c.danger} accessibilityLabel="High priority" /> : null}
           {event.recurrence ? <Ionicons name="repeat" size={14} color={c.textMuted} accessibilityLabel="Repeats" /> : null}
         </View>
-        <Text variant="footnote" muted>
-          {formatTime(event.startAt, zone)} – {formatTime(event.endAt, zone)} · {formatDuration(minutesBetween(event.startAt, event.endAt))}
-          {!compact && event.location ? ` · ${event.location}` : ''}
+        <Text variant="footnote" muted numberOfLines={1}>
+          until {formatTime(event.endAt, zone)} · {formatDuration(minutesBetween(event.startAt, event.endAt))}{cat ? ` · ${cat.name}` : ''}{!compact && event.location ? ` · ${event.location}` : ''}
         </Text>
         <View style={{ flexDirection: 'row', gap: space.sm, alignItems: 'center', marginTop: 2 }}>
           <StatusBadge event={event} />
           <SyncBadge job={sync} />
         </View>
       </View>
+      {completable ? (
+        <Pressable onPress={onComplete} hitSlop={8} accessibilityRole="button" accessibilityLabel={`Mark ${event.title} as completed`}
+          style={({ pressed }) => ({ width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: pressed ? c.successSoft : 'transparent' })}>
+          <View style={{ width: 26, height: 26, borderRadius: 13, borderWidth: 2, borderColor: color, alignItems: 'center', justifyContent: 'center' }}>
+            <Ionicons name="checkmark" size={16} color={color} style={{ opacity: 0.35 }} />
+          </View>
+        </Pressable>
+      ) : done ? <Ionicons name="checkmark-circle" size={26} color={c.success} style={{ marginRight: space.sm }} accessibilityLabel="Completed" /> : null}
     </Pressable>
   );
 }

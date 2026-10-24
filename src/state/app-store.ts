@@ -32,6 +32,9 @@ interface AppState {
   /** Bumped after every data change so screens re-query. */
   revision: number;
   online: boolean;
+  /** App lock: content is covered until the user authenticates. */
+  locked: boolean;
+  setLocked(locked: boolean): void;
   openForUser(user: AuthUser): Promise<void>;
   close(opts?: { wipe?: boolean }): Promise<void>;
   setOnline(online: boolean): void;
@@ -49,6 +52,11 @@ export const useApp = create<AppState>((set, get) => ({
   syncCounts: { pending: 0, syncing: 0, synced: 0, failed: 0 },
   revision: 0,
   online: true,
+  locked: false,
+
+  setLocked(locked) {
+    set({ locked });
+  },
 
   async openForUser(user) {
     if (get().user?.id === user.id && get().services) return;
@@ -70,6 +78,7 @@ export const useApp = create<AppState>((set, get) => ({
     });
     set({ user, services: { db, events, settings, worker } });
     await get().reloadMeta();
+    if (get().prefs?.appLock) set({ locked: true });
     // Housekeeping on open: missed events, rolling series horizon, reminders, pending sync.
     await events.markMissed().catch(() => 0);
     await events.extendSeriesHorizons().catch(() => 0);
@@ -85,7 +94,7 @@ export const useApp = create<AppState>((set, get) => ({
     } else {
       await s.db.close();
     }
-    set({ user: null, services: null, prefs: null, categories: [], onboarded: false, sheets: null });
+    set({ user: null, services: null, prefs: null, categories: [], onboarded: false, sheets: null, locked: false });
   },
 
   setOnline(online) {

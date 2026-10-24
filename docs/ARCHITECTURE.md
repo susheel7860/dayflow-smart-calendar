@@ -113,6 +113,19 @@ Everything except Google Sheets works offline, because the data is local. Sheet 
 - Move, complete and cancel use `matchTargets`. Several candidates mean the user must pick. Cancel needs an explicit destructive confirmation.
 - A typed-command fallback is always available.
 
+## Assistants & shortcuts
+
+All outside entry points end on an existing screen, so they reuse the same confirmation and conflict checks.
+
+| Platform | Entry point | Implementation |
+| --- | --- | --- |
+| iOS | Siri phrases "Add an event in DayFlow", "Show my day in DayFlow"; Shortcuts app; Spotlight | `expo-app-intents` (alpha) with Swift intents in `app-intents/`. `useAssistantIntents` routes them in JS. |
+| Android | Long-press app shortcuts: Add event, Voice, Today | `plugins/with-android-shortcuts.js` (static `shortcuts.xml`) |
+| Android | Gemini / Bixby: "open DayFlow" | Standard app launch. Gemini's app integration (AppFunctions) is a private preview and Bixby capsules are discontinued, so neither can add events directly yet. |
+| Any | `dayflow://voice?text=…` from Shortcuts, Tasker, Samsung Routines | `+native-intent.tsx` → `safeIncomingPath` allowlist |
+
+See SECURITY_PRIVACY for how this input is treated.
+
 ## Data model (SQLite, `src/data/sql.ts`)
 
 | Table | Purpose |

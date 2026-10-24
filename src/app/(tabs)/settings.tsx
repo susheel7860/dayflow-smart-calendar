@@ -1,11 +1,12 @@
 import Constants from 'expo-constants';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Linking, View } from 'react-native';
+import { Linking, Platform, View } from 'react-native';
 
 import { authConfigured, config } from '@/config';
 import { isValidTimeZone } from '@/domain/time';
 import { deleteAccount, signOut } from '@/services/auth';
+import { authenticate, canUseAppLock } from '@/services/app-lock';
 import { calendarPermission } from '@/services/device-calendar';
 import { disconnectGoogle } from '@/services/google';
 import { shareExport } from '@/services/export';
@@ -53,6 +54,16 @@ export default function Settings() {
       return;
     }
     await save({ checkDeviceCalendars: on });
+  }
+
+  async function toggleAppLock(on: boolean) {
+    if (on && !(await canUseAppLock())) {
+      ask('Set up a screen lock first', 'App lock uses your phone’s fingerprint, face or PIN. Add one in system settings, then try again.');
+      return;
+    }
+    // Confirm it's the owner both when turning the lock on (proves it works) and off.
+    if ((await authenticate(on ? 'Turn on App lock' : 'Turn off App lock')) === 'cancelled') return;
+    await save({ appLock: on });
   }
 
   function confirmSignOut() {
@@ -123,6 +134,13 @@ export default function Settings() {
         <ListRow icon="pricetags-outline" title="Categories & colors" onPress={() => router.push('/categories')} />
         <Divider />
         <ListRow icon="grid-outline" title="Google Sheets" subtitle="Log completed activities to your Drive" onPress={() => router.push('/integrations')} />
+      </Card>
+
+      <Card style={{ gap: space.xs }}>
+        <Text variant="callout" style={{ fontWeight: '600' }}>Security & assistants</Text>
+        <ToggleRow title="App lock" subtitle="Ask for fingerprint, face or phone PIN when opening DayFlow." value={prefs.appLock} onChange={toggleAppLock} />
+        <Divider />
+        <ListRow icon="mic-circle-outline" title="Assistants & shortcuts" subtitle={Platform.OS === 'ios' ? 'Siri and the Shortcuts app' : 'Gemini, Bixby and home-screen shortcuts'} onPress={() => router.push('/assistants')} />
       </Card>
 
       <Card style={{ gap: space.xs }}>

@@ -85,6 +85,8 @@ export interface UserPreferences {
   appearance: 'system' | 'light' | 'dark';
   notificationsEnabled: boolean;
   checkDeviceCalendars: boolean;
+  /** Require fingerprint / face / device PIN to open the app. */
+  appLock: boolean;
   locale: 'en' | 'hi';
 }
 
@@ -98,6 +100,7 @@ export const DEFAULT_PREFERENCES: UserPreferences = {
   appearance: 'system',
   notificationsEnabled: true,
   checkDeviceCalendars: false,
+  appLock: false,
   locale: 'en',
 };
 

@@ -11,6 +11,8 @@
 | Voice | Real speech recognition (expo-speech-recognition), typed fallback, create, move, complete, cancel and query; clarification questions; ambiguity picker; destructive confirmation |
 | Sheets | On-device Google Sign-In (`drive.file`), spreadsheet creation, durable outbox, idempotent upsert, backoff, retry, crash recovery, reauth pause, disconnect and reconnect |
 | Reminders | Local notifications, default reminders, reschedule and cancel on change, permission handling, rolling window |
+| Assistants | Siri & Shortcuts (iOS, expo-app-intents), Android app shortcuts, safe `dayflow://` links for Gemini/Bixby/automation apps, in-app guide per platform |
+| Security | Optional app lock (fingerprint / face / PIN, re-lock after 30 s, hidden in app switcher); outside links limited to four screens; outside text cleaned and always confirmed |
 | Account & privacy | Supabase email sign-in, per-account local database, JSON export, sign-out (keep or wipe), account deletion (Edge Function) |
 | Design | Light/dark tokens, accessible labels and roles, font scaling (capped at 1.8×), 44–48 pt touch targets, empty and error states |
 
@@ -20,18 +22,21 @@
 | --- | --- |
 | `npx eslint . --max-warnings 0` | Pass |
 | `npx tsc --noEmit` (strict) | Pass |
-| Unit tests (date parsing, DST, midnight, conflicts, recurrence, statuses, completion maths, voice parser, reminders) | 42/42 |
+| Unit tests (date parsing, DST, midnight, conflicts, recurrence, statuses, completion maths, voice parser, reminders, outside-link and text sanitizing) | 49/49 |
 | Local database tests (real SQLite schema: conflicts, 10-way concurrency, triggers, series edits, idempotent completion, outbox, crash recovery, backoff, expired credentials, recurring rows) | 21/21 |
-| UI flow tests (create; overlap rejection and suggestion; reschedule; complete; voice with mocked speech; AM/PM clarification; ambiguous target; Sheets connect, disconnect and reconnect; failed-sync recovery; expired access) | 10/10 |
+| UI flow tests (create; overlap rejection and suggestion; reschedule; complete; voice with mocked speech; AM/PM clarification; ambiguous target; Sheets connect, disconnect and reconnect; failed-sync recovery; expired access; assistant pre-fill needs confirmation; app lock cancel/unlock/no-loop/re-lock/enable rules; one-tap complete; week strip; Siri routing) | 22/22 |
 | Optional cloud module on PostgreSQL 16 (RLS, concurrency, exclusion constraint, outbox) | 30/30 |
 | `expo export` Android and iOS bundles | Pass |
 | `expo-doctor` | 20/20 |
 | `expo prebuild` (Android) with permission audit | Pass |
 | Android release APK on emulator (Android 15, x86_64): onboarding, notification permission, Today, native tabs, Calendar | Pass |
+| Emulator: `dayflow://voice?text=…` pre-fills review and saves only on Confirm; blocked links (`event/edit`, `settings`) land on Today; Back from a linked screen returns to Today; link before onboarding shows onboarding; 3 app shortcuts registered | Pass |
+| Emulator: App lock on with PIN, re-locks after 35 s in background, stays locked after cancel without re-prompting, unlocks with PIN; one-tap complete; week strip opens the day | Pass |
 | Browser preview walkthrough (headless Chrome: onboarding, add event, overlap rejection and suggested slot, voice command, all tabs) | Pass |
 
 ## Not verified here
 
+- **Siri (iOS).** The Swift intents in `app-intents/` and `expo-app-intents` (alpha) have not been compiled or run, because iOS cannot be built on Linux. Build with `eas build --platform ios` and test "Add an event in DayFlow" before release.
 - **A real phone, and iOS.** The release APK was launched on an Android emulator only. iOS cannot be built on Linux (needs macOS + Xcode, or `eas build --platform ios`). Speech, reminders firing and Google Sign-In still need a manual smoke test on real devices.
 - **Live Google and Supabase.** No credentials were available. Sheets is tested against a faithful fake of the REST endpoints it uses.
 - **Performance baselines** (cold start, calendar scroll FPS) have not been measured. Measure them on a mid-range Android device before release.

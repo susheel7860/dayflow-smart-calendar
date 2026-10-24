@@ -1,9 +1,10 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { DateTime } from 'luxon';
 import { useEffect, useMemo, useState } from 'react';
 import { Pressable, View } from 'react-native';
 
+import { sanitizeAssistantText } from '@/domain/assistant';
 import { addMinutes, formatRange } from '@/domain/time';
 import type { CalendarEvent, ConflictInfo, TimeRange } from '@/domain/types';
 import { applyPatch, parseCommand, type ParsedCommand, type ParsedFields, type TargetQuery } from '@/domain/voice/parser';
@@ -18,13 +19,26 @@ import { radius, space, useTheme } from '@/ui/theme';
 export default function VoiceAssistant() {
   const { c } = useTheme();
   const prefs = useApp((s) => s.prefs)!;
-  const [typed, setTyped] = useState('');
-  const [cmd, setCmd] = useState<ParsedCommand | null>(null);
+  // Text from Siri, an app shortcut or a dayflow:// link. It only pre-fills this screen;
+  // every action below still needs the user's confirmation.
+  const incoming = sanitizeAssistantText(useLocalSearchParams<{ text?: string }>().text);
+  const parse = (t: string) => parseCommand(t, { now: new Date().toISOString(), zone: prefs.timeZone });
+  const [typed, setTyped] = useState(incoming ?? '');
+  const [cmd, setCmd] = useState<ParsedCommand | null>(() => (incoming ? parse(incoming) : null));
+  const [handled, setHandled] = useState(incoming);
+  if (incoming !== handled) {
+    // A new request arrived while this screen was already open.
+    setHandled(incoming);
+    if (incoming) {
+      setTyped(incoming);
+      setCmd(parse(incoming));
+    }
+  }
 
   const interpret = (text: string) => {
     const t = text.trim();
     if (!t) return;
-    setCmd(parseCommand(t, { now: new Date().toISOString(), zone: prefs.timeZone }));
+    setCmd(parse(t));
   };
   const speech = useSpeech(prefs.locale === 'hi' ? 'hi-IN' : 'en-US', interpret);
 
@@ -37,7 +51,7 @@ export default function VoiceAssistant() {
           style={({ pressed }) => ({ width: 96, height: 96, borderRadius: 48, alignItems: 'center', justifyContent: 'center', backgroundColor: listening ? c.danger : c.accent, opacity: pressed ? 0.85 : 1, transform: [{ scale: listening ? 1.06 : 1 }] })}>
           <Ionicons name={listening ? 'stop' : 'mic'} size={40} color={c.onAccent} />
         </Pressable>
-        <Text variant="callout" muted accessibilityLiveRegion="polite">
+        <Text variant="callout" muted accessibilityLiveRegion="polite" style={{ alignSelf: 'stretch', textAlign: 'center' }}>
           {speech.state === 'starting' ? 'Getting ready…' : listening ? 'Listening… tap to stop' : 'Tap and speak'}
         </Text>
         {speech.transcript ? (
@@ -46,6 +60,9 @@ export default function VoiceAssistant() {
       </View>
 
       {speech.error ? <Banner tone="warning" title={speech.error} /> : null}
+      {incoming && cmd && typed === incoming ? (
+        <Banner tone="info" title="Request from outside DayFlow" message="Review it below. Nothing changes until you confirm." />
+      ) : null}
 
       <View style={{ gap: space.sm }}>
         <Field label="Or type a command" value={typed} onChangeText={setTyped} placeholder="e.g. Move my project meeting to 4 PM" returnKeyType="go" onSubmitEditing={() => interpret(typed)} testID="voice-input" />

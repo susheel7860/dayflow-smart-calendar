@@ -5,6 +5,8 @@ A private, local-first calendar for iOS and Android with voice scheduling, guara
 - **Your calendar stays on your phone.** Events live in an on-device SQLite database. The server only handles sign-in (email + password via Supabase Auth).
 - **No overlaps, ever.** Every write is serialized, re-validated inside a transaction (with an optional buffer and the phone's other calendars), and backstopped by database triggers. Conflicts come with suggested free slots.
 - **Voice-first.** "Schedule gym every Monday, Wednesday and Friday at 7 AM." The parser never guesses a missing date or AM/PM; it asks.
+- **Works with your phone's assistant.** Siri and the Shortcuts app on iPhone; app shortcuts and safe links on Android for Gemini, Bixby and automation apps. Outside requests only pre-fill a review screen; nothing changes until you confirm.
+- **Optional app lock** with fingerprint, face or phone PIN.
 - **Completion tracking.** Completing an event writes a durable outbox record in the same transaction; a worker upserts it to Google Sheets (idempotent, retried with backoff, recoverable after crashes).
 
 Built with Expo SDK 58 (React Native 0.88, TypeScript, Expo Router).
@@ -55,6 +57,8 @@ src/
   services/       Auth (Supabase), Google Sign-In, notifications, speech, device calendars, export
   state/          App store and actions
   ui/, features/  Design system and screen building blocks
+app-intents/      Siri & Shortcuts intents (Swift, iOS)
+plugins/          Expo config plugins (Android app shortcuts)
 supabase/         Sign-in config + the delete-account Edge Function (only server code)
 server/cloud-sync Optional future multi-device backend (Postgres, RLS, outbox) — not used by v1
 tests/            unit/, local-db/, ui/

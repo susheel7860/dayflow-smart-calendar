@@ -1,4 +1,4 @@
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { DateTime } from 'luxon';
 import { useEffect, useState } from 'react';
 import { ScrollView, View } from 'react-native';
@@ -22,6 +22,18 @@ export default function CalendarScreen() {
   const zone = prefs.timeZone;
   const [mode, setMode] = useState<Mode>('3day');
   const [anchor, setAnchor] = useState<DateTime>(() => DateTime.now().setZone(zone).startOf('day'));
+  // ?date=YYYY-MM-DD (from the Today week strip) jumps to that day, also when the tab is already open.
+  const { date, at } = useLocalSearchParams<{ date?: string; at?: string }>();
+  const request = date ? `${date}|${at ?? ''}` : undefined;
+  const [seenRequest, setSeenRequest] = useState<string | undefined>(undefined);
+  if (request !== seenRequest) {
+    setSeenRequest(request);
+    const d = date ? DateTime.fromISO(date, { zone }) : null;
+    if (d?.isValid) {
+      setAnchor(d.startOf('day'));
+      setMode('day');
+    }
+  }
   const [searching, setSearching] = useState(false);
   const [query, setQuery] = useState('');
   const [catFilter, setCatFilter] = useState<string | null>(null);

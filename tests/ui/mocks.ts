@@ -16,7 +16,20 @@ jest.mock('@expo/vector-icons/Ionicons', () => {
   const Icon = ({ name }: { name: string }) => require('react').createElement(Text, { accessibilityElementsHidden: true }, `[${name}]`);
   return { __esModule: true, default: Icon };
 });
-jest.mock('expo-haptics', () => ({ selectionAsync: async () => undefined }));
+jest.mock('expo-haptics', () => ({ selectionAsync: async () => undefined, notificationAsync: async () => undefined, NotificationFeedbackType: { Success: 'success' } }));
+
+/** App lock: tests set the next authentication result. */
+export const biometrics = { level: 2, result: { success: true } as { success: boolean; error?: string }, prompts: 0 };
+jest.mock('expo-local-authentication', () => ({
+  SecurityLevel: { NONE: 0, SECRET: 1, BIOMETRIC_WEAK: 2, BIOMETRIC_STRONG: 3 },
+  getEnrolledLevelAsync: async () => require('./mocks').biometrics.level,
+  authenticateAsync: async () => {
+    const b = require('./mocks').biometrics;
+    b.prompts += 1;
+    return b.result;
+  },
+}));
+jest.mock('expo-app-intents', () => ({ isAvailable: () => false, useAppIntents: () => undefined, removePendingInvocationAsync: async () => undefined }));
 
 jest.mock('@/data/expo-sqlite-db', () => ({
   openExpoDb: async () => {

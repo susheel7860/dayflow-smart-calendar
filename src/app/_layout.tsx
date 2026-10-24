@@ -9,12 +9,17 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { authConfigured } from '@/config';
+import { AppLockGate } from '@/features/app-lock-gate';
+import { useAssistantIntents } from '@/services/assistant-intents';
 import { LOCAL_DEV_USER, supabase, userFromSession } from '@/services/auth';
 import { actions, useApp } from '@/state/app-store';
 import { Loading } from '@/ui/components';
 import { useTheme } from '@/ui/theme';
 
 SplashScreen.preventAutoHideAsync().catch(() => undefined);
+
+// Screens opened from a link, shortcut or Siri get Today underneath, so Back stays in the app.
+export const unstable_settings = { anchor: '(tabs)' };
 
 export default function RootLayout() {
   const [booted, setBooted] = useState(false);
@@ -74,26 +79,36 @@ export default function RootLayout() {
         <ThemeProvider value={{ ...navTheme, colors: { ...navTheme.colors, background: c.bg, card: c.surface, text: c.text, border: c.border, primary: c.accent } }}>
           <StatusBar style={dark ? 'light' : 'dark'} />
           {!booted ? <Loading /> : (
-            <Stack screenOptions={{ headerShadowVisible: false, headerStyle: { backgroundColor: c.bg }, headerTintColor: c.accent, headerTitleStyle: { color: c.text }, contentStyle: { backgroundColor: c.bg } }}>
-              <Stack.Protected guard={!signedIn && authConfigured}>
-                <Stack.Screen name="sign-in" options={{ headerShown: false }} />
-              </Stack.Protected>
-              <Stack.Protected guard={signedIn && !onboarded}>
-                <Stack.Screen name="onboarding" options={{ headerShown: false }} />
-              </Stack.Protected>
-              <Stack.Protected guard={signedIn && onboarded}>
-                <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-                <Stack.Screen name="event/new" options={{ presentation: 'modal', title: 'New event' }} />
-                <Stack.Screen name="event/[id]" options={{ title: '' }} />
-                <Stack.Screen name="event/edit/[id]" options={{ presentation: 'modal', title: 'Edit event' }} />
-                <Stack.Screen name="voice" options={{ presentation: 'modal', title: 'Voice assistant' }} />
-                <Stack.Screen name="integrations" options={{ title: 'Google Sheets' }} />
-                <Stack.Screen name="categories" options={{ title: 'Categories' }} />
-              </Stack.Protected>
-            </Stack>
+            <AppLockGate>
+              <Stack screenOptions={{ headerShadowVisible: false, headerStyle: { backgroundColor: c.bg }, headerTintColor: c.accent, headerTitleStyle: { color: c.text }, contentStyle: { backgroundColor: c.bg } }}>
+                <Stack.Protected guard={!signedIn && authConfigured}>
+                  <Stack.Screen name="sign-in" options={{ headerShown: false }} />
+                </Stack.Protected>
+                <Stack.Protected guard={signedIn && !onboarded}>
+                  <Stack.Screen name="onboarding" options={{ headerShown: false }} />
+                </Stack.Protected>
+                <Stack.Protected guard={signedIn && onboarded}>
+                  <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+                  <Stack.Screen name="event/new" options={{ presentation: 'modal', title: 'New event' }} />
+                  <Stack.Screen name="event/[id]" options={{ title: '' }} />
+                  <Stack.Screen name="event/edit/[id]" options={{ presentation: 'modal', title: 'Edit event' }} />
+                  <Stack.Screen name="voice" options={{ presentation: 'modal', title: 'Voice assistant' }} />
+                  <Stack.Screen name="integrations" options={{ title: 'Google Sheets' }} />
+                  <Stack.Screen name="categories" options={{ title: 'Categories' }} />
+                  <Stack.Screen name="assistants" options={{ title: 'Assistants & shortcuts' }} />
+                </Stack.Protected>
+              </Stack>
+              {signedIn && onboarded ? <AssistantBridge /> : null}
+            </AppLockGate>
           )}
         </ThemeProvider>
       </SafeAreaProvider>
     </GestureHandlerRootView>
   );
+}
+
+/** Siri / Shortcuts requests (iOS). Mounted only once the user can see their calendar. */
+function AssistantBridge() {
+  useAssistantIntents();
+  return null;
 }

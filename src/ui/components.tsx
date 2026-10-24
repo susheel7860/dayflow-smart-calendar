@@ -2,7 +2,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import * as Haptics from 'expo-haptics';
 import type { ComponentProps, ReactNode } from 'react';
 import {
-  ActivityIndicator, Pressable, ScrollView, Switch, Text as RNText, TextInput, View, type StyleProp, type TextInputProps,
+  ActivityIndicator, Platform, Pressable, ScrollView, Switch, Text as RNText, TextInput, View, type StyleProp, type TextInputProps,
   type TextStyle, type ViewStyle,
 } from 'react-native';
 import { SafeAreaView, type Edge } from 'react-native-safe-area-context';
@@ -16,7 +16,9 @@ export function Text({ variant = 'body', muted, color, style, children, ...rest 
 } & Omit<ComponentProps<typeof RNText>, 'style'>) {
   const { c } = useTheme();
   return (
-    <RNText maxFontSizeMultiplier={1.8} style={[type[variant], { color: color ?? (muted ? c.textMuted : c.text) }, style]} {...rest}>
+    // 'simple' line breaking: Android's default ('highQuality') can measure a line slightly too
+    // narrow and push the last word out of view (e.g. "Tap and speak" rendered as "Tap and").
+    <RNText maxFontSizeMultiplier={1.8} textBreakStrategy="simple" style={[type[variant], { color: color ?? (muted ? c.textMuted : c.text) }, style]} {...rest}>
       {children}
     </RNText>
   );
@@ -203,7 +205,7 @@ export function ListRow({ icon, title, subtitle, value, onPress, right, danger }
 export function ToggleRow({ title, subtitle, value, onChange }: { title: string; subtitle?: string; value: boolean; onChange: (v: boolean) => void }) {
   const { c } = useTheme();
   return (
-    <ListRow title={title} subtitle={subtitle} right={<Switch value={value} onValueChange={onChange} accessibilityLabel={title} trackColor={{ true: c.accent, false: c.border }} />} />
+    <ListRow title={title} subtitle={subtitle} right={<Switch value={value} onValueChange={onChange} accessibilityLabel={title} trackColor={{ true: c.accent, false: c.border }} thumbColor={Platform.OS === 'android' ? '#FFFFFF' : undefined} />} />
   );
 }
 

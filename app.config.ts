@@ -42,6 +42,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       'android.permission.READ_MEDIA_IMAGES',
       'android.permission.READ_MEDIA_VIDEO',
       'android.permission.READ_MEDIA_AUDIO',
+      'android.permission.USE_FINGERPRINT', // deprecated; USE_BIOMETRIC covers the app lock
     ],
   },
   // Web is a UI preview only (voice, Google Sign-In and phone calendars are native features).
@@ -61,10 +62,14 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     'expo-sharing',
     'expo-localization',
     '@react-native-community/datetimepicker',
+    ['expo-local-authentication', { faceIDPermission: 'DayFlow uses Face ID to unlock your calendar when App lock is on.' }],
+    // Siri & Shortcuts (Swift in app-intents/). iOS only; Android uses app shortcuts below.
+    'expo-app-intents',
+    './plugins/with-android-shortcuts',
     GOOGLE_IOS_URL_SCHEME
       ? ['@react-native-google-signin/google-signin', { iosUrlScheme: GOOGLE_IOS_URL_SCHEME }]
       : '@react-native-google-signin/google-signin',
   ],
-  experiments: { typedRoutes: true, reactCompiler: true },
+  experiments: { typedRoutes: true, reactCompiler: true, inlineModules: { watchedDirectories: ['app-intents'] } },
   extra: { eas: { projectId: process.env.EAS_PROJECT_ID } },
 });

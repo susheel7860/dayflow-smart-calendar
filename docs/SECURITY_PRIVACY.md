@@ -28,6 +28,11 @@
   - LIKE patterns are escaped.
   - Sheets writes use `RAW`, which prevents formula injection.
   - Voice text is parsed into structured fields and never executed.
+- **Outside requests are untrusted** (Siri, app shortcuts, `dayflow://` links from any other app):
+  - Every link passes through `src/app/+native-intent.tsx`. Only Today, the calendar, a new event and the voice screen can be opened from outside; settings, event edit/delete, integrations and account screens cannot.
+  - Text from outside is cleaned by `sanitizeAssistantText` (control, zero-width and bidi-override characters removed, 300-character cap) and only pre-fills the voice review screen, which is labelled "Request from outside DayFlow".
+  - Nothing is created, moved, completed or cancelled without the user tapping Confirm. Siri requests wait in the native queue until the user is signed in and unlocked; only the newest one is acted on.
+- **App lock (optional).** Settings → App lock asks for fingerprint, face or the phone's PIN on open and after 30 seconds in the background, and hides content in the app switcher. Turning it on or off requires authenticating. It needs a phone screen lock; if that is later removed, the app opens (there is nothing stronger to check against).
 - **Destructive actions confirmed.** Delete, cancel by voice, sign-out with data removal, and account deletion all ask first. Ambiguous voice targets require the user to pick one.
 - **Privacy-aware logging.** No analytics. Edge Function logs contain only user IDs and event names, never content.
 - **Account separation.** Each account gets its own database file, so a shared phone doesn't mix data.

@@ -3,7 +3,7 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { Linking, Platform, View } from 'react-native';
 
-import { authConfigured, config } from '@/config';
+import { config, googleConfigured } from '@/config';
 import { isValidTimeZone } from '@/domain/time';
 import { deleteAccount, signOut } from '@/services/auth';
 import { authenticate, canUseAppLock } from '@/services/app-lock';
@@ -68,27 +68,28 @@ export default function Settings() {
     await save({ appLock: on });
   }
 
+  const isGoogle = user?.kind === 'google';
+
   function confirmSignOut() {
     ask('Sign out', 'Keep this account’s calendar on this phone for next time?', [
       { text: 'Cancel', style: 'cancel' },
-      { text: 'Remove from phone', style: 'destructive', onPress: async () => { await useApp.getState().close({ wipe: true }); await signOut(); } },
+      { text: 'Remove from phone', style: 'destructive', onPress: async () => { await disconnectGoogle(); await useApp.getState().close({ wipe: true }); await signOut(); } },
       { text: 'Keep', onPress: async () => { await signOut(); } },
     ]);
   }
 
   function confirmDelete() {
-    ask('Delete account permanently?', 'This deletes your DayFlow account and all calendar data on this phone. Rows already in your Google Sheet stay in your Drive. This cannot be undone.', [
-      { text: 'Cancel', style: 'cancel' },
-      {
-        text: 'Delete', style: 'destructive', onPress: async () => {
-          const err = await deleteAccount();
-          if (err) return ask('Not deleted', err);
-          await disconnectGoogle();
-          await useApp.getState().close({ wipe: true });
-          await signOut();
+    ask(isGoogle ? 'Delete account permanently?' : 'Delete all data?',
+      `This erases your calendar, history and settings from this phone${isGoogle ? ' and removes DayFlow’s access to your Google account' : ''}. DayFlow keeps no copy on any server. Rows already in your Google Sheet stay in your Drive. This cannot be undone.`, [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Delete', style: 'destructive', onPress: async () => {
+            await disconnectGoogle();
+            await useApp.getState().close({ wipe: true });
+            await deleteAccount();
+          },
         },
-      },
-    ]);
+      ]);
   }
 
   return (
@@ -147,19 +148,15 @@ export default function Settings() {
 
       <Card style={{ gap: space.xs }}>
         <Text variant="callout" style={{ fontWeight: '600' }}>Your data</Text>
-        <Text variant="footnote" muted>Your calendar is stored only on this phone. {authConfigured ? `Signed in as ${user?.email ?? 'unknown'} — the server keeps only your sign-in email.` : 'Development mode: no account.'}</Text>
+        <Text variant="footnote" muted>Your calendar is stored only on this phone. {isGoogle ? `Signed in with Google as ${user?.email ?? 'unknown'}. DayFlow keeps no account on a server.` : 'No account: this calendar belongs to this phone only.'}</Text>
         {crashReportsConfigured ? (
           <ToggleRow title="Send crash reports" subtitle="Error details and phone model only, never your events." value={crashOn} onChange={(on) => { setCrashOn(on); setCrashReports(on).catch(() => undefined); }} />
         ) : null}
         <ListRow icon="download-outline" title="Export my data (JSON)" onPress={() => shareExport(useApp.getState().services!.db).catch(() => ask('Export failed'))} />
         {config.privacyPolicyUrl ? <ListRow icon="document-text-outline" title="Privacy policy" onPress={() => Linking.openURL(config.privacyPolicyUrl)} /> : null}
-        {authConfigured ? (
-          <>
-            <Divider />
-            <ListRow icon="log-out-outline" title="Sign out" onPress={confirmSignOut} />
-            <ListRow icon="trash-outline" title="Delete account" danger onPress={confirmDelete} />
-          </>
-        ) : null}
+        <Divider />
+        {isGoogle || googleConfigured ? <ListRow icon="log-out-outline" title={isGoogle ? 'Sign out' : 'Switch to Google sign-in'} onPress={confirmSignOut} /> : null}
+        <ListRow icon="trash-outline" title={isGoogle ? 'Delete account' : 'Delete all data'} danger onPress={confirmDelete} />
       </Card>
       <Text variant="caption" muted style={{ textAlign: 'center' }}>DayFlow {Constants.expoConfig?.version ?? ''}</Text>
     </Screen>

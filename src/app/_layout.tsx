@@ -8,11 +8,10 @@ import { AppState } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
-import { authConfigured } from '@/config';
 import { AppLockGate } from '@/features/app-lock-gate';
 import { useAssistantIntents } from '@/services/assistant-intents';
 import { initCrashReports, wrapRoot } from '@/services/crash-reports';
-import { LOCAL_DEV_USER, supabase, userFromSession } from '@/services/auth';
+import { currentUser, onAuthChange, type AuthUser } from '@/services/auth';
 import { actions, useApp } from '@/state/app-store';
 import { Loading } from '@/ui/components';
 import { useTheme } from '@/ui/theme';
@@ -29,26 +28,25 @@ function RootLayout() {
   const onboarded = useApp((s) => s.onboarded);
   const { c, dark } = useTheme();
 
-  // Session → per-account local database.
+  // Session (kept on the phone) → per-account local database.
   useEffect(() => {
     let cancelled = false;
-    async function open(user: ReturnType<typeof userFromSession>) {
-      if (user) await useApp.getState().openForUser(user);
-      else await useApp.getState().close();
-      if (!cancelled) setBooted(true);
-    }
-    if (!supabase) {
-      // Development builds without Supabase keys run as a single local profile.
-      void open(LOCAL_DEV_USER);
-      return;
-    }
-    supabase.auth.getSession().then(({ data }) => open(userFromSession(data.session)));
-    const { data: sub } = supabase.auth.onAuthStateChange((_event, session) => {
-      void open(userFromSession(session));
-    });
+    let queue = Promise.resolve();
+    // Serialised so a quick sign-out → sign-in cannot open two databases at once.
+    const open = (user: AuthUser | null) => {
+      queue = queue.then(async () => {
+        if (user) await useApp.getState().openForUser(user);
+        else await useApp.getState().close();
+        if (!cancelled) setBooted(true);
+      }).catch(() => {
+        if (!cancelled) setBooted(true);
+      });
+    };
+    const off = onAuthChange(open);
+    void currentUser().then(open);
     return () => {
       cancelled = true;
-      sub.subscription.unsubscribe();
+      off();
     };
   }, []);
 
@@ -83,7 +81,7 @@ function RootLayout() {
           {!booted ? <Loading /> : (
             <AppLockGate>
               <Stack screenOptions={{ headerShadowVisible: false, headerStyle: { backgroundColor: c.bg }, headerTintColor: c.accent, headerTitleStyle: { color: c.text }, contentStyle: { backgroundColor: c.bg } }}>
-                <Stack.Protected guard={!signedIn && authConfigured}>
+                <Stack.Protected guard={!signedIn}>
                   <Stack.Screen name="sign-in" options={{ headerShown: false }} />
                 </Stack.Protected>
                 <Stack.Protected guard={signedIn && !onboarded}>

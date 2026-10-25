@@ -7,7 +7,7 @@ import type { BusyBlock, ConflictInfo, TimeRange } from './types';
  * The canonical overlap rule (half-open ranges, so back-to-back events are allowed):
  *   existing_start < new_end AND existing_end > new_start
  * A buffer widens the candidate on both sides before comparing.
- * The same rule is enforced transactionally in Postgres (see supabase/migrations).
+ * The same rule is enforced transactionally in Postgres (see server/cloud-sync/migrations).
  */
 export function overlaps(a: TimeRange, b: TimeRange, bufferMinutes = 0): boolean {
   const aStart = Date.parse(addMinutes(a.start, -bufferMinutes));

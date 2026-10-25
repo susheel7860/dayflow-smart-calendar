@@ -6,7 +6,7 @@ module.exports = defineConfig([
   expoConfig,
   {
     // Deno Edge Functions have their own runtime and import style (npm: / .ts specifiers).
-    ignores: ['dist/*', '.expo/**', 'supabase/functions/**', 'server/cloud-sync/functions/**'],
+    ignores: ['dist/*', '.expo/**', 'server/cloud-sync/functions/**'],
   },
   {
     // jest.mock factories must use require().

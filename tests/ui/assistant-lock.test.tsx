@@ -10,8 +10,7 @@ import { router } from './router-mock';
 import { actions, useApp } from '@/state/app-store';
 
 jest.mock('@/config', () => ({
-  config: { supabaseUrl: '', supabaseAnonKey: '', googleWebClientId: '', googleIosClientId: '', privacyPolicyUrl: '' },
-  authConfigured: false,
+  config: { googleWebClientId: '', googleIosClientId: '', privacyPolicyUrl: '' },
   googleConfigured: false,
 }));
 
@@ -21,7 +20,7 @@ const listAll = () => useApp.getState().services!.events.listAll();
 beforeEach(async () => {
   await act(async () => {
     await useApp.getState().close();
-    await useApp.getState().openForUser({ id: `u-${Math.random()}`, email: null });
+    await useApp.getState().openForUser({ id: `u-${Math.random()}`, email: null, kind: 'local' });
     await actions.updatePrefs({ timeZone: zone });
   });
   router.calls = [];
@@ -275,5 +274,14 @@ describe('Siri requests', () => {
     expect(routeForIntent({ name: 'addEvent' })).toEqual({ pathname: '/voice' });
     expect(routeForIntent({ name: 'showToday' })).toEqual({ pathname: '/' });
     expect(routeForIntent({ name: 'deleteEverything', params: {} })).toBeNull();
+  });
+});
+
+describe('sign-in without Google configured', () => {
+  it('offers only "Continue without an account"', async () => {
+    const SignInScreen = require('@/app/sign-in').default;
+    await render(<SignInScreen />);
+    expect(screen.queryByTestId('google-sign-in')).toBeNull();
+    expect(screen.getByTestId('no-account')).toBeTruthy();
   });
 });

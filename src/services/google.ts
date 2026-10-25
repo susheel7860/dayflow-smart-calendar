@@ -14,29 +14,35 @@ import { SyncError } from '../sync/sheets';
 export const SHEETS_SCOPE = 'https://www.googleapis.com/auth/drive.file';
 
 let configured = false;
-function ensureConfigured() {
+/** Shared with sign-in. No scopes here: sign-in asks for name and email only. */
+export function configureGoogle() {
   if (configured || !googleConfigured) return;
   GoogleSignin.configure({
     webClientId: config.googleWebClientId,
     iosClientId: config.googleIosClientId || undefined,
-    scopes: [SHEETS_SCOPE],
     offlineAccess: false,
   });
   configured = true;
 }
+const ensureConfigured = configureGoogle;
 
 export async function connectGoogle(): Promise<{ email: string } | { error: string } | null> {
   if (!googleConfigured) return { error: 'Google integration is not configured in this build.' };
   ensureConfigured();
   try {
     await GoogleSignin.hasPlayServices({ showPlayServicesUpdateDialog: true });
-    const res = await GoogleSignin.signIn();
-    if (!isSuccessResponse(res)) return null; // user cancelled
-    if (!res.data.scopes?.includes(SHEETS_SCOPE)) {
+    // Reuse the account the user signed in with; otherwise show the account picker.
+    let res = GoogleSignin.getCurrentUser() ?? (await GoogleSignin.signInSilently().then((r) => (r.type === 'success' ? r.data : null)).catch(() => null));
+    if (!res) {
+      const picked = await GoogleSignin.signIn();
+      if (!isSuccessResponse(picked)) return null; // user cancelled
+      res = picked.data;
+    }
+    if (!res.scopes?.includes(SHEETS_SCOPE)) {
       const added = await GoogleSignin.addScopes({ scopes: [SHEETS_SCOPE] });
       if (!added || !isSuccessResponse(added)) return { error: 'Spreadsheet access was not granted.' };
     }
-    return { email: res.data.user.email };
+    return { email: res.user.email };
   } catch (e) {
     if (isErrorWithCode(e) && e.code === statusCodes.PLAY_SERVICES_NOT_AVAILABLE) return { error: 'Google Play services are unavailable on this device.' };
     if (isErrorWithCode(e) && e.code === statusCodes.IN_PROGRESS) return null;

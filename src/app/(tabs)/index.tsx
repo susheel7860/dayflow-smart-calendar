@@ -5,7 +5,6 @@ import { DateTime } from 'luxon';
 import { useEffect, useState } from 'react';
 import { Pressable, View } from 'react-native';
 
-import { authConfigured } from '@/config';
 import { IS_WEB_PREVIEW } from '@/data/expo-sqlite-db';
 import { categoryOf, EventCard } from '@/features/event-ui';
 import { completionStats } from '@/domain/insights';
@@ -76,8 +75,6 @@ export default function Home() {
 
       {IS_WEB_PREVIEW ? (
         <Banner tone="warning" title="Browser preview" message="For looking at the UI. Data resets when you reload; voice, Google Sheets, reminders and phone calendars work in the mobile app." />
-      ) : !authConfigured ? (
-        <Banner tone="warning" title="Development mode" message="Sign-in is not configured in this build. Data stays in a local development profile." />
       ) : null}
       {sheets?.status === 'needs_reauth' ? (
         <Banner tone="warning" title="Google Sheets needs reconnecting" message="Completed activities are saved and will sync once you reconnect." action={{ label: 'Reconnect', onPress: () => router.push('/integrations') }} />

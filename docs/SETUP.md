@@ -49,32 +49,16 @@ adb shell am start -a android.intent.action.VIEW -d "'dayflow://voice?text=Sched
 
 Long-press the app icon for the Add event / Voice / Today shortcuts. Siri phrases ("Add an event in DayFlow") work on an iOS build; see Settings → Assistants & shortcuts in the app.
 
-## 3. Sign-in (Supabase Auth only)
+## 3. Sign-in (Google, on the phone)
 
-1. Create a project at supabase.com (free tier is fine).
-2. Go to **Authentication → Providers → Email**: enable it, keep "Confirm email" on, and set the minimum password length to 8.
-3. Go to **Authentication → URL configuration**: add `dayflow://**` as a redirect URL.
-4. Copy the Project URL and the **anon public** key into `.env`:
-   ```
-   EXPO_PUBLIC_SUPABASE_URL=https://<ref>.supabase.co
-   EXPO_PUBLIC_SUPABASE_ANON_KEY=<anon key>
-   ```
-5. Deploy the account-deletion function (Play requires in-app account deletion):
-   ```bash
-   npx supabase login
-   npx supabase link --project-ref <ref>
-   npx supabase functions deploy delete-account
-   ```
-   `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` are injected into Edge Functions by Supabase automatically. **Never** put the service-role key in the app or in `.env`.
+There is no sign-in server to set up. "Continue with Google" uses the same Google OAuth client as Sheets (§4): set `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID` and both work. Sign-in asks only for name and email; the session is stored in the phone's keystore. Without a client ID the app offers only "Continue without an account".
 
-No database tables or migrations are needed. DayFlow stores nothing else on the server.
-
-## 4. Google Sheets (on-device Google Sign-In)
+## 4. Google sign-in and Sheets (Google Cloud setup)
 
 In [Google Cloud Console](https://console.cloud.google.com/):
 
 1. Create a project and enable the **Google Sheets API**. The **Google Drive API** is not required.
-2. **OAuth consent screen:** External, app name "DayFlow", support email, privacy policy URL. Add the scope `.../auth/drive.file`, which is a non-sensitive scope with no security assessment.
+2. **OAuth consent screen:** External, app name "DayFlow", support email, privacy policy URL. Add the scopes `openid`, `.../auth/userinfo.email`, `.../auth/userinfo.profile` and `.../auth/drive.file`. All four are non-sensitive, so no security assessment is needed.
 3. **Credentials → Create OAuth client ID:**
    - **Web application.** Copy its client ID into `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID`. The native SDK uses it on both platforms.
    - **Android:** package = `APP_BUNDLE_ID`, plus the SHA-1 of every signing key: the debug keystore (`cd android && ./gradlew signingReport` after prebuild), the EAS upload key (`eas credentials`), **and the Google Play App Signing key** (Play Console → Test and release → App integrity). Missing the Play key SHA-1 is the most common cause of `DEVELOPER_ERROR` in production.

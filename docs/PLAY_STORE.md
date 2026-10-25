@@ -1,6 +1,6 @@
 # Google Play: listing text and Console answers
 
-Copy these into Play Console. They match the current build: package `dev.susheel.dayflow`, Supabase sign-in, optional Google Sheets, and optional Sentry crash reports. If you add an SDK or a feature that sends data, update the Data safety answers and [site/privacy.html](../site/privacy.html) together.
+Copy these into Play Console. They match the current build: package `dev.susheel.dayflow`, Google sign-in on the phone (no DayFlow server), optional Google Sheets, and optional Sentry crash reports. If you add an SDK or a feature that sends data, update the Data safety answers and [site/privacy.html](../site/privacy.html) together.
 
 Build and upload steps are in [DEPLOYMENT.md](DEPLOYMENT.md).
 
@@ -67,7 +67,7 @@ YOUR DATA STAYS YOURS
 | --- | --- |
 | **Privacy policy** | Hosted `site/privacy.html` URL |
 | **Ads** | No, the app contains no ads |
-| **App access** | Some functionality is restricted → give a reviewer account (email + password, email already confirmed). Instructions: "Sign in with the details below. Voice: tap the mic on the Voice tab, or type a command. Google Sheets is optional (Settings → Google Sheets)." |
+| **App access** | All functionality is available without special access. Optional instructions: "Tap Continue without an account, or Continue with Google. Voice: tap the mic on the Voice tab, or type a command. Google Sheets is optional (Settings → Google Sheets)." |
 | **Content rating** | Category: Utility, Productivity, Communication, or Other. Answer **No** to violence, sexuality, language, controlled substances, gambling, user-generated content shared with others, location sharing and purchases. Expected rating: Everyone / PEGI 3 |
 | **Target audience** | 13–15, 16–17, 18+ (not under 13). Not designed for children |
 | **News app** | No |
@@ -76,17 +76,17 @@ YOUR DATA STAYS YOURS
 | **Government app** | No |
 | **Financial features** | None |
 | **Health apps** | No |
-| **Account deletion** | Yes, users can create accounts. Deletion URL: hosted `site/delete-account.html` |
+| **Account deletion** | Yes, users can sign in with Google. Deletion URL: hosted `site/delete-account.html` (in-app: Settings → Delete account) |
 
 ## 3. Data safety
 
-**Does your app collect or share any of the required user data types?** Yes.
+**Does your app collect or share any of the required user data types?** Yes, crash data only (if a Sentry DSN is set). Without Sentry: **No**, and the rest of the form is skipped.
 **Is all of the user data collected by your app encrypted in transit?** Yes.
 **Do you provide a way for users to request that their data is deleted?** Yes.
 
 | Data type | Collected | Shared | Optional? | Purposes |
 | --- | --- | --- | --- | --- |
-| Personal info → **Email address** | Yes | No | Required | Account management |
+| Personal info → Name, Email address | **No.** Google sign-in keeps them on the phone | No | – | – |
 | App info and performance → **Crash logs** | Yes (only if a Sentry DSN is set in the build) | No | Optional (Settings → Send crash reports) | App functionality, Analytics |
 | App info and performance → **Diagnostics** | Yes (same) | No | Optional | App functionality, Analytics |
 | Device or other IDs | Yes (same: Sentry's random installation ID) | No | Optional | App functionality, Analytics |
@@ -95,7 +95,8 @@ YOUR DATA STAYS YOURS
 | App activity, Location, Contacts, Photos, Financial info | No | No | – | – |
 
 Notes for the reviewer questions:
-- Supabase and Sentry are **service providers** processing data for us, which Play does not count as "sharing".
+- Sentry is a **service provider** processing crash data for us, which Play does not count as "sharing".
+- Google sign-in happens on the phone; the name and email never leave it, so they are **not collected** in Play's sense (collected = sent off the device).
 - Rows written to Google Sheets go from the user's phone to **the user's own Google account**, at their request. That is not collection by the developer.
 - If you ship **without** a Sentry DSN, remove the three crash/diagnostics/ID rows and the crash-report paragraph from the privacy policy.
 
@@ -115,7 +116,7 @@ No exact-alarm, location, contacts, storage, overlay or calendar-write permissio
 
 ## 5. Google OAuth (Sheets) before production
 
-- Google Cloud → OAuth consent screen → **Publish app** ("In production"). The only scope is `drive.file` (non-sensitive), so no security assessment is needed, but Google may verify the app name, logo, home page (`site/index.html`) and privacy policy URL. Use the same app name as on Play.
+- Google Cloud → OAuth consent screen → **Publish app** ("In production"). The scopes are `openid`, `email`, `profile` (sign-in) and `drive.file` (Sheets), all non-sensitive, so no security assessment is needed, but Google may verify the app name, logo, home page (`site/index.html`) and privacy policy URL. Use the same app name as on Play.
 - Add the **Play App Signing** SHA-1 (Play Console → Test and release → App integrity) to the Android OAuth client, alongside the EAS upload key's SHA-1.
 
 ## 6. Release notes (first release)

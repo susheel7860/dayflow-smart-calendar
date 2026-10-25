@@ -1,6 +1,6 @@
 # API & contracts
 
-DayFlow v1 has no data API on a server. Its "API" is the typed on-device persistence layer, plus one Edge Function and the Google Sheets format.
+DayFlow v1 has no data API on a server. Its "API" is the typed on-device persistence layer and the Google Sheets format.
 
 ## Result envelope
 
@@ -74,12 +74,3 @@ Sheet `Completed`, header row written automatically:
 | N Sync status | `synced` / `reopened in DayFlow` / `removed in DayFlow` |
 | O Time zone | IANA zone for columns D to F and M |
 
-## Edge Function: `delete-account`
-
-`POST /functions/v1/delete-account` with the user's Supabase JWT and body `{"confirm":"DELETE"}`.
-
-- `200 {"ok":true}`: auth user deleted.
-- `401`: missing or invalid JWT.
-- `400`: no confirmation.
-
-The caller is identified from the JWT only. Local data is wiped by the app.

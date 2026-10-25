@@ -26,7 +26,7 @@ git clone https://github.com/susheel7860/dayflow-smart-calendar.git
 cd dayflow-smart-calendar
 nvm use                 # Node 22
 npm install
-npm test                # 108 tests should pass before you change anything
+npm test                # 115 tests should pass before you change anything
 npx tsc --noEmit && npx eslint .
 ```
 
@@ -113,8 +113,8 @@ Use a **real iPhone** for items marked 📱; the Simulator is fine for the rest.
 - [ ] Back from a screen opened by a link goes to Today, not out of the app
 - [ ] Settings → Assistants & shortcuts shows the Siri section, and the "Allow assistants" switch works
 
-**Accounts** (only if Supabase and Google keys are set in `.env`)
-- [ ] Sign up, sign in, sign out (keep / remove data), delete account
+**Accounts** (only if the Google iOS client ID is set in `.env`)
+- [ ] Continue with Google, sign out (keep / remove data), delete account; Continue without an account
 - [ ] Connect Google → a sheet is created → completing an event adds a row; turn on airplane mode, complete, turn it off → row appears
 
 For each failure, note the iOS version, device, steps and a screenshot. Open a GitHub issue or include it in your pull request.
@@ -130,13 +130,14 @@ npx eas-cli@latest build --platform ios --profile production
 npx eas-cli@latest submit --platform ios --latest        # uploads to App Store Connect → TestFlight
 ```
 
-- Set the `.env` values (Supabase, Google iOS client, privacy policy URL) as **EAS environment variables** for the `production` environment, not only in your local `.env` (SETUP.md §5).
+- Set the `.env` values (Google iOS client, privacy policy URL, Sentry DSN) as **EAS environment variables** for the `production` environment, not only in your local `.env` (SETUP.md §5).
 - Create the app in App Store Connect with the final bundle ID before the first submit. The bundle ID cannot change later.
 - **App Privacy labels:**
   - Collected: email address, used for the account only, linked to the user, not for tracking.
   - Not collected: calendar contents and voice (they stay on the device; speech uses Apple's recognizer, and audio is not stored by DayFlow).
   - Diagnostics → Crash data and Performance data: collected only if `EXPO_PUBLIC_SENTRY_DSN` is set, **not linked** to the user, not used for tracking, purpose App Functionality.
   - No tracking, no analytics.
+- **Sign in with Apple is required before App Store submission.** Apple's guideline 4.8 says an app that offers Google sign-in must also offer an equivalent privacy-focused login. Add it with `expo-apple-authentication` (iOS only), storing the Apple user ID as the account, the same way `src/services/auth.ts` stores the Google one. Android is not affected.
 - **Review notes:**
   - Account deletion is in the app (Settings → Delete account), as Apple requires.
   - Google Sign-In is used only to connect the user's own Google Sheet, not to log in, so "Sign in with Apple" is not required for it.

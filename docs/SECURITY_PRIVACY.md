@@ -4,8 +4,7 @@
 
 | Data | Where it lives | Who can access it |
 | --- | --- | --- |
-| Email + password hash | Supabase Auth (server) | User; you as project owner |
-| Session tokens | Device keychain or keystore (`expo-secure-store`, chunked) | App only |
+| Sign-in session (Google account ID, name, email, or "no account") | Device keychain or keystore (`dayflow.session`) | App only; there is no DayFlow server |
 | Events, notes, completions, preferences | On-device SQLite, one file per account | App only; included in OS device backups if enabled |
 | Google OAuth tokens | Native Google SDK storage on the device | App only; never sent to DayFlow servers |
 | Spreadsheet rows | User's own Google Drive | User |
@@ -16,14 +15,15 @@
 
 ## Controls
 
+- **Sign-in scope.** Google sign-in asks for name and email only. Drive access (`drive.file`) is requested separately, only when the user connects Sheets. The session only selects which on-device calendar opens; with no server data behind it, there is nothing for a stolen session to reach. Use App lock to protect the phone's calendar.
+
 - **Least privilege:**
   - Google scope `drive.file`, so DayFlow sees only the spreadsheet it creates.
   - Calendar access is read-only; `WRITE_CALENDAR` is blocked in `app.config.ts`.
   - Unused Android permissions are blocked.
   - The microphone is used only while the user taps the mic.
-- **No secrets in the app.** Only public identifiers (`EXPO_PUBLIC_*`): the Supabase anon key and OAuth client IDs. The service-role key exists only inside the Supabase Edge Function runtime.
-- **Authorization on the server.** `delete-account` identifies the user from the verified JWT, never from the request body.
-- **Transport:** HTTPS only (Supabase, Google APIs).
+- **No secrets in the app.** Only public identifiers (`EXPO_PUBLIC_*`): OAuth client IDs and the Sentry DSN. There are no server keys, because there is no DayFlow server.
+- **Transport:** HTTPS only (Google APIs, Sentry).
 - **Input safety:**
   - All user and voice text is length-limited and stripped of control characters.
   - SQL uses bound parameters only.
@@ -38,7 +38,7 @@
 - **App lock (optional).** Settings → App lock asks for fingerprint, face or the phone's PIN on open and after 30 seconds in the background, and hides content in the app switcher. Turning it on or off requires authenticating. It needs a phone screen lock; if that is later removed, the app opens (there is nothing stronger to check against).
 - **Destructive actions confirmed.** Delete, cancel by voice, sign-out with data removal, and account deletion all ask first. Ambiguous voice targets require the user to pick one.
 - **Crash reports without content.** `src/services/crash-reports.ts` sends no user id, screenshots, view hierarchy, request bodies or extras. It drops console, touch and navigation breadcrumbs (they can contain event titles or voice text), keeps only the host of network requests, and blanks dates and times in error messages. Native crashes are not filtered by this JS code; they contain stack traces and device details. Turn on *Prevent storing of IP addresses* in the Sentry project.
-- **Privacy-aware logging.** No analytics. Edge Function logs contain only user IDs and event names, never content.
+- **Privacy-aware logging.** No analytics.
 - **Account separation.** Each account gets its own database file, so a shared phone doesn't mix data.
 - **Data rights.** Export everything as JSON (Settings → Export my data). Account deletion revokes Google access, deletes the server account and wipes local data.
 

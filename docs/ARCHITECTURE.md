@@ -27,7 +27,7 @@ The editable source is [`architecture.drawio`](architecture.drawio): open it at 
 
 ## Principles
 
-1. **Local-first, minimal server data.** The device is the source of truth for all calendar data. The backend (Supabase) stores only the sign-in identity (email, password hash). This keeps the privacy surface, Play Store Data safety disclosures and running costs small.
+1. **Local-first, no server data.** The device is the source of truth for all calendar data. There is no DayFlow server: sign-in uses the phone's Google account (name and email kept on the phone) or no account at all. This keeps the privacy surface and the Play Store Data safety disclosure minimal, costs nothing per user, and keeps every feature working offline.
 2. **One trusted write path.** Every mutation goes through `EventRepository` (`src/data/event-repository.ts`). Screens and the voice assistant never write SQL.
 3. **Pure, tested domain logic.** Time, conflicts, recurrence, statuses and voice parsing live in `src/domain/` with no React Native dependencies.
 

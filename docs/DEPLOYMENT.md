@@ -25,7 +25,7 @@ The first Play upload must be done manually in Play Console. After that, `eas su
 - [ ] **App signing:** let Play manage the key, then add the Play signing SHA-1 to the Android OAuth client (see SETUP §4).
 - [ ] **Privacy policy and deletion page:** fill in the placeholders in [site/](../site/) and host it (see [site/README.md](../site/README.md)). Put the privacy URL in the listing and in `EXPO_PUBLIC_PRIVACY_POLICY_URL`.
 - [ ] **Account deletion:** in-app at Settings → Delete account. Play also requires a **web link**: the hosted `site/delete-account.html`.
-- [ ] **App access:** give reviewers a test account (email/password) with a confirmed email.
+- [ ] **App access:** all functionality is available without special access: reviewers can tap **Continue without an account** (or use their own Google account).
 - [ ] **Content rating** questionnaire: productivity app, no user-generated public content.
 - [ ] **Target audience:** 13+ (not designed for children).
 - [ ] **Permissions declared:**
@@ -43,7 +43,7 @@ See [PLAY_STORE.md §3](PLAY_STORE.md#3-data-safety). Re-check it whenever you a
 
 ## Server
 
-Only Supabase Auth and the `delete-account` Edge Function. There is no database to migrate or back up, and nothing to scale per user.
+None. Sign-in is Google on the phone, Sheets talks to Google directly from the phone, and crash reports go to Sentry. There is nothing to host, back up or scale per user.
 
 ## iOS (optional)
 

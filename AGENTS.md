@@ -42,7 +42,7 @@ Docs: https://docs.expo.dev/eas/index.md
 
 ## DayFlow project notes
 
-- Local-first: all calendar data is in on-device SQLite (`src/data/sql.ts`). Supabase is used for sign-in only. Do not add server-side storage of user content without updating docs/SECURITY_PRIVACY.md and the Play Data safety answers.
+- Local-first: all calendar data is in on-device SQLite (`src/data/sql.ts`). Sign-in is Google on the phone (or no account); there is no DayFlow server. Do not add server-side storage of user content without updating docs/SECURITY_PRIVACY.md and the Play Data safety answers.
 - All event writes go through `EventRepository` (mutex + transaction + SQLite triggers). Never write event SQL from screens.
 - Schema changes: append to `MIGRATIONS`; never edit shipped migrations.
 - Node 22 is required (`nvm use`). Run `npx eslint .`, `npx tsc --noEmit` and `npm test` before finishing.

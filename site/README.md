@@ -19,7 +19,7 @@ Replace the placeholders in all three pages:
 grep -n "\[DEVELOPER NAME\]\|\[CONTACT EMAIL\]" site/*.html   # should print nothing when done
 ```
 
-If the build has no Sentry DSN, delete the "Crash reports" item from `privacy.html` and the crash line from `delete-account.html`. Have the policy reviewed for your country if you can.
+If the build has no Sentry DSN, delete the "Crash reports" item from `privacy.html` (and change "The only data we can receive is anonymous crash reports" to "We receive no data at all") and the crash line from `delete-account.html`. Have the policy reviewed for your country if you can.
 
 ## Hosting (free)
 

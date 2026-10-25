@@ -1,96 +1,93 @@
-import 'react-native-url-polyfill/auto';
-
-import { createClient, type Session, type SupabaseClient } from '@supabase/supabase-js';
+import { GoogleSignin, isErrorWithCode, isSuccessResponse, statusCodes } from '@react-native-google-signin/google-signin';
 import * as SecureStore from 'expo-secure-store';
-import { AppState } from 'react-native';
 
-import { authConfigured, config } from '../config';
+import { googleConfigured } from '../config';
+import { configureGoogle } from './google';
 
 /**
- * Supabase is used ONLY for account sign-in. No calendar data is sent to the server.
- * Sessions are kept in the OS keychain/keystore (SecureStore), chunked because some
- * platforms reject large values.
+ * Sign-in without a DayFlow server. "Continue with Google" uses the phone's Google account
+ * (name and email only; Drive access is asked for later, only if the user connects Sheets).
+ * "Continue without an account" uses one local profile. Either way the session is kept in
+ * the OS keystore and nothing is sent to us. The account only chooses which on-device
+ * calendar to open; there is no server data for it to protect.
  */
-const CHUNK = 1800;
+export type AuthUser = { id: string; email: string | null; name?: string | null; kind: 'google' | 'local' };
 
-const secureStorage = {
-  async getItem(key: string) {
-    const n = await SecureStore.getItemAsync(`${key}.n`);
-    if (!n) return null;
-    const parts: string[] = [];
-    for (let i = 0; i < Number(n); i++) parts.push((await SecureStore.getItemAsync(`${key}.${i}`)) ?? '');
-    return parts.join('');
-  },
-  async setItem(key: string, value: string) {
-    await this.removeItem(key);
-    const n = Math.ceil(value.length / CHUNK);
-    for (let i = 0; i < n; i++) await SecureStore.setItemAsync(`${key}.${i}`, value.slice(i * CHUNK, (i + 1) * CHUNK));
-    await SecureStore.setItemAsync(`${key}.n`, String(n));
-  },
-  async removeItem(key: string) {
-    const n = Number((await SecureStore.getItemAsync(`${key}.n`)) ?? 0);
-    for (let i = 0; i < n; i++) await SecureStore.deleteItemAsync(`${key}.${i}`);
-    await SecureStore.deleteItemAsync(`${key}.n`);
-  },
-};
+/** Same id as the old development profile, so existing local calendars open unchanged. */
+export const LOCAL_USER: AuthUser = { id: 'local-dev', email: null, kind: 'local' };
 
-export const supabase: SupabaseClient | null = authConfigured
-  ? createClient(config.supabaseUrl, config.supabaseAnonKey, {
-      auth: { storage: secureStorage, storageKey: 'dayflow.auth', autoRefreshToken: true, persistSession: true, detectSessionInUrl: false },
-    })
-  : null;
+const KEY = 'dayflow.session';
+type Listener = (u: AuthUser | null) => void;
+const listeners = new Set<Listener>();
 
-if (supabase) {
-  // Refresh tokens only while the app is in the foreground (Supabase RN guidance).
-  AppState.addEventListener('change', (state) => {
-    if (state === 'active') supabase.auth.startAutoRefresh();
-    else supabase.auth.stopAutoRefresh();
-  });
+export function onAuthChange(fn: Listener): () => void {
+  listeners.add(fn);
+  return () => listeners.delete(fn);
 }
 
-export type AuthUser = { id: string; email: string | null };
-
-/** Stable local identity used when sign-in is not configured (development builds). */
-export const LOCAL_DEV_USER: AuthUser = { id: 'local-dev', email: null };
-
-export function userFromSession(s: Session | null): AuthUser | null {
-  return s?.user ? { id: s.user.id, email: s.user.email ?? null } : null;
+async function setSession(u: AuthUser | null) {
+  if (u) await SecureStore.setItemAsync(KEY, JSON.stringify(u));
+  else await SecureStore.deleteItemAsync(KEY);
+  listeners.forEach((fn) => fn(u));
 }
 
-function friendly(message: string): string {
-  if (/invalid login credentials/i.test(message)) return 'Email or password is incorrect.';
-  if (/email not confirmed/i.test(message)) return 'Please confirm your email first — check your inbox.';
-  if (/network|fetch/i.test(message)) return 'No connection. Check your internet and try again.';
-  if (/rate limit/i.test(message)) return 'Too many attempts. Please wait a minute.';
-  return message;
+export async function currentUser(): Promise<AuthUser | null> {
+  try {
+    const raw = await SecureStore.getItemAsync(KEY);
+    if (!raw) return null;
+    const u = JSON.parse(raw) as Partial<AuthUser>;
+    if (typeof u.id !== 'string' || (u.kind !== 'google' && u.kind !== 'local')) return null;
+    return { id: u.id, email: u.email ?? null, name: u.name ?? null, kind: u.kind };
+  } catch {
+    return null;
+  }
 }
 
-export async function signIn(email: string, password: string): Promise<string | null> {
-  if (!supabase) return 'Sign-in is not configured.';
-  const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
-  return error ? friendly(error.message) : null;
+/** null = the user closed the account picker. */
+export async function signInWithGoogle(): Promise<AuthUser | { error: string } | null> {
+  if (!googleConfigured) return { error: 'Google sign-in is not set up in this build.' };
+  configureGoogle();
+  try {
+    await GoogleSignin.hasPlayServices({ showPlayServicesUpdateDialog: true });
+    const res = await GoogleSignin.signIn();
+    if (!isSuccessResponse(res)) return null;
+    const g = res.data.user;
+    // Prefix keeps Google profiles apart from the local profile's database file.
+    const user: AuthUser = { id: `g-${g.id}`, email: g.email, name: g.name ?? null, kind: 'google' };
+    await setSession(user);
+    return user;
+  } catch (e) {
+    if (isErrorWithCode(e) && e.code === statusCodes.IN_PROGRESS) return null;
+    if (isErrorWithCode(e) && e.code === statusCodes.PLAY_SERVICES_NOT_AVAILABLE) {
+      return { error: 'Google Play services are not available on this phone. Continue without an account instead.' };
+    }
+    return { error: 'Could not sign in with Google. Check your connection and try again.' };
+  }
 }
 
-export async function signUp(email: string, password: string): Promise<{ error: string | null; needsConfirmation: boolean }> {
-  if (!supabase) return { error: 'Sign-in is not configured.', needsConfirmation: false };
-  if (password.length < 8) return { error: 'Use at least 8 characters.', needsConfirmation: false };
-  const { data, error } = await supabase.auth.signUp({ email: email.trim(), password });
-  return { error: error ? friendly(error.message) : null, needsConfirmation: !error && !data.session };
+export async function continueWithoutAccount(): Promise<AuthUser> {
+  await setSession(LOCAL_USER);
+  return LOCAL_USER;
 }
 
-export async function resetPassword(email: string): Promise<string | null> {
-  if (!supabase) return 'Sign-in is not configured.';
-  const { error } = await supabase.auth.resetPasswordForEmail(email.trim());
-  return error ? friendly(error.message) : null;
-}
-
+/** Leaves the Google account connected to the phone; the next sign-in is one tap. */
 export async function signOut(): Promise<void> {
-  await supabase?.auth.signOut();
+  if (googleConfigured) {
+    configureGoogle();
+    await GoogleSignin.signOut().catch(() => undefined);
+  }
+  await setSession(null);
 }
 
-/** Permanently deletes the account on the server (Edge Function `delete-account`). Local data is wiped by the caller. */
-export async function deleteAccount(): Promise<string | null> {
-  if (!supabase) return null;
-  const { error } = await supabase.functions.invoke('delete-account', { body: { confirm: 'DELETE' } });
-  return error ? 'Could not delete the account. Check your connection and try again.' : null;
+/**
+ * "Delete account": there is no server account, so this removes DayFlow's access to the
+ * Google account and ends the session. The caller wipes the on-device calendar.
+ */
+export async function deleteAccount(): Promise<void> {
+  if (googleConfigured) {
+    configureGoogle();
+    await GoogleSignin.revokeAccess().catch(() => undefined);
+    await GoogleSignin.signOut().catch(() => undefined);
+  }
+  await setSession(null);
 }

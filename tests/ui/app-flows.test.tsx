@@ -11,8 +11,7 @@ import type { EventDraft } from '@/domain/types';
 import { actions, useApp } from '@/state/app-store';
 
 jest.mock('@/config', () => ({
-  config: { supabaseUrl: '', supabaseAnonKey: '', googleWebClientId: 'test-client', googleIosClientId: '', privacyPolicyUrl: '' },
-  authConfigured: false,
+  config: { googleWebClientId: 'test-client', googleIosClientId: '', privacyPolicyUrl: '' },
   googleConfigured: true,
 }));
 
@@ -33,7 +32,7 @@ const zone = 'America/New_York';
 async function freshSession() {
   await act(async () => {
     await useApp.getState().close();
-    await useApp.getState().openForUser({ id: `u-${Math.random()}`, email: null });
+    await useApp.getState().openForUser({ id: `u-${Math.random()}`, email: null, kind: 'local' });
     await actions.updatePrefs({ timeZone: zone });
   });
   router.calls = [];

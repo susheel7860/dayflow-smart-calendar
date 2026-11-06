@@ -64,7 +64,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     'expo-sharing',
     'expo-localization',
     '@react-native-community/datetimepicker',
-    ['expo-local-authentication', { faceIDPermission: 'DayFlow uses Face ID to unlock your calendar when App lock is on.' }],
+    ['expo-local-authentication', { faceIDPermission: 'DayFlow uses Face ID or Touch ID to unlock your calendar when App lock is on.' }],
     // Siri & Shortcuts (Swift in app-intents/). iOS only; Android uses app shortcuts below.
     'expo-app-intents',
     './plugins/with-android-shortcuts',
